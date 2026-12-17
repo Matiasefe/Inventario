@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>efe · Inventario</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050505;
+      --fg: #f5f5f5;
+      --muted: rgba(255, 255, 255, 0.58);
+      --orange: #c86010;
+      --orange-soft: #e07a28;
+      --line: rgba(255, 255, 255, 0.12);
+      --danger: #ef4444;
+      --font: "Outfit", system-ui, sans-serif;
+      --display: "Space Grotesk", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--font);
+      color: var(--fg);
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(200, 96, 16, 0.22), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 100% 100%, rgba(200, 96, 16, 0.1), transparent 55%),
+        linear-gradient(180deg, #050505 0%, #0a0a0a 100%);
+      background-attachment: fixed;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    /* Intro */
+    #intro {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      padding: 2rem;
+    }
+    .glow {
+      position: absolute;
+      inset: 20% 25%;
+      background: radial-gradient(circle, rgba(200, 96, 16, 0.35), transparent 70%);
+      filter: blur(40px);
+      animation: pulse 2.8s ease-in-out infinite;
+    }
+    .intro-mark {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.86) translateY(18px);
+      transition: opacity .7s ease, transform .9s cubic-bezier(.16,1,.3,1);
+    }
+    .intro-mark.show {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    .intro-mark img {
+      width: min(58vw, 360px);
+      height: auto;
+      filter: drop-shadow(0 0 28px rgba(200, 96, 16, 0.35));
+    }
+    .tagline {
+      margin-top: 1rem;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      font-size: clamp(.7rem, 2vw, .85rem);
+      color: rgba(255,255,255,.78);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .tagline.show { opacity: 1; transform: none; }
+    #intro.exit { animation: fadeOut .7s ease forwards; }
+    .skip {
+      position: absolute;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 2;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.35);
+      border-radius: 999px;
+      padding: .45rem .9rem;
+      font-size: .8rem;
+    }
+    .skip:hover { border-color: var(--orange); background: rgba(200,96,16,.18); }
+
+    /* Shell */
+    #app {
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+      animation: rise .55s cubic-bezier(.16,1,.3,1);
+    }
+    .menu-header, .panel-header {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .menu-header img, .panel-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      object-fit: cover;
+      box-shadow: 0 0 0 1px rgba(200,96,16,.35), 0 12px 40px rgba(0,0,0,.45);
+    }
+    .kicker {
+      color: var(--orange-soft);
+      text-transform: uppercase;
+      letter-spacing: .22em;
+      font-size: .72rem;
+      margin: 0 0 .2rem;
+    }
+    h1 {
+      font-family: var(--display);
+      margin: 0;
+      letter-spacing: -.03em;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+    }
+    .subtitle { color: var(--muted); margin: .25rem 0 0; }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem 1.25rem;
+      color: var(--muted);
+      font-size: .9rem;
+      margin-bottom: 1.1rem;
+    }
+    .meta strong { color: var(--orange-soft); font-weight: 500; }
+
+    .menu-list { display: flex; flex-direction: column; gap: .65rem; }
+    .menu-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 1rem 1.1rem;
+      border-radius: .9rem;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      opacity: 0;
+      transform: translateY(14px);
+      animation: rowIn .52s cubic-bezier(.16,1,.3,1) forwards;
+      transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    }
+    .menu-row:hover {
+      border-color: rgba(200,96,16,.55);
+      background: linear-gradient(90deg, rgba(200,96,16,.18), transparent 42%), rgba(255,255,255,.04);
+      transform: translateX(4px);
+    }
+    .idx {
+      font-family: var(--display);
+      color: var(--orange);
+      font-weight: 600;
+      letter-spacing: .08em;
+    }
+    .menu-row b {
+      display: block;
+      font-family: var(--display);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+    .menu-row span { color: var(--muted); font-size: .9rem; }
+
+    .ghost, .outline {
+      border-radius: .65rem;
+      padding: .45rem .75rem;
+      border: 1px solid var(--line);
+      background: transparent;
+    }
+    .ghost:hover, .outline:hover { border-color: var(--orange); }
+    .panel-header { justify-content: space-between; flex-wrap: wrap; }
+    .panel-heading { flex: 1 1 220px; }
+    .warn {
+      margin: 0 0 .9rem;
+      padding: .75rem .9rem;
+      border-radius: .7rem;
+      border: 1px solid rgba(200,96,16,.35);
+      background: rgba(200,96,16,.12);
+      color: #ffd7b3;
+      font-size: .9rem;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      align-items: center;
+      margin-bottom: .85rem;
+    }
+    .toolbar input, .fab-grid input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.28);
+      border-radius: .65rem;
+      padding: .65rem .8rem;
+      outline: none;
+    }
+    .toolbar input:focus, .fab-grid input:focus { border-color: var(--orange); }
+    .search { flex: 1 1 240px; }
+    .badge {
+      border-radius: 999px;
+      padding: .25rem .65rem;
+      background: rgba(255,255,255,.08);
+      font-size: .85rem;
+    }
+    .badge.bad { background: rgba(239,68,68,.18); color: #fecaca; }
+    .table-shell {
+      border: 1px solid var(--line);
+      border-radius: .9rem;
+      overflow: auto;
+      background: rgba(0,0,0,.28);
+      max-height: min(70vh, 720px);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: .7rem .85rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #121212;
+      font-size: .8rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.zero { background: rgba(239,68,68,.08); }
+    .empty { padding: 2rem 1.25rem; color: var(--muted); }
+
+    .fab-grid {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: .85rem;
+      margin-bottom: 1rem;
+    }
+    .field { display: flex; flex-direction: column; gap: .4rem; position: relative; }
+    .field > label {
+      font-size: .8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .suggestions {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + .35rem);
+      left: 0; right: 0;
+      margin: 0; padding: .35rem;
+      list-style: none;
+      border-radius: .75rem;
+      border: 1px solid var(--line);
+      background: #121212;
+      box-shadow: 0 18px 40px rgba(0,0,0,.45);
+      max-height: 260px;
+      overflow: auto;
+    }
+    .suggestions button {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: .75rem;
+      text-align: left;
+      padding: .55rem .6rem;
+      border: 0;
+      border-radius: .55rem;
+      background: transparent;
+    }
+    .suggestions button:hover { background: rgba(200,96,16,.16); }
+    .suggestions em { font-style: normal; color: var(--orange-soft); }
+    .qty { width: 5.5rem; }
+    .icon-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: .35rem;
+    }
+    .icon-btn:hover { color: var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: .55; transform: scale(.95); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+    @keyframes fadeOut { to { opacity: 0; transform: scale(1.04); } }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes rowIn { to { opacity: 1; transform: none; } }
+
+    @media (max-width: 720px) {
+      .fab-grid { grid-template-columns: 1fr; }
+      .menu-header { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <section id="intro" aria-label="Presentación efe">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="intro-mark" id="introMark">
+      <img src="logo.png" alt="efe — Electrónica en movimiento" />
+      <p class="tagline" id="tagline">Electrónica en movimiento</p>
+    </div>
+    <button type="button" class="skip" id="skipIntro">Saltar</button>
+  </section>
+
+  <main id="app" class="hidden">
+    <section id="view-menu">
+      <header class="menu-header">
+        <img src="logo.png" alt="efe" />
+        <div>
+          <p class="kicker">Inventario vivo</p>
+          <h1>efe</h1>
+          <p class="subtitle">Electrónica en movimiento</p>
+        </div>
+      </header>
+      <div class="meta">
+        <span id="itemCount">Cargando inventario…</span>
+        <strong id="sourceLabel"></strong>
+      </div>
+      <nav class="menu-list" aria-label="Secciones">
+        <button class="menu-row" data-view="reparacion" style="animation-delay:140ms">
+          <span class="idx">01</span>
+          <div><b>Reparacion</b><span>Stock del área de reparación</span></div>
+        </button>
+        <button class="menu-row" data-view="gabeteros" style="animation-delay:210ms">
+          <span class="idx">02</span>
+          <div><b>Diseño Gabeteros</b><span>Componentes preparados para gabeteros</span></div>
+        </button>
+        <button class="menu-row" data-view="cajones" style="animation-delay:280ms">
+          <span class="idx">03</span>
+          <div><b>Diseño Cajones</b><span>Materiales y piezas de cajones</span></div>
+        </button>
+        <button class="menu-row" data-view="faltantes" style="animation-delay:350ms">
+          <span class="idx">04</span>
+          <div><b>Faltantes de todo el inventario</b><span>Ítems con cantidad en cero</span></div>
+        </button>
+        <button class="menu-row" data-view="fabricacion" style="animation-delay:420ms">
+          <span class="idx">05</span>
+          <div><b>Cálculo de fabricación de equipos</b><span>BOM por equipo y chequeo de stock</span></div>
+        </button>
+      </nav>
+    </section>
+
+    <section id="view-panel" class="hidden">
+      <header class="panel-header">
+        <button type="button" class="ghost" id="backBtn">← Menú</button>
+        <div class="panel-heading">
+          <h1 id="panelTitle"></h1>
+          <p class="subtitle" id="panelDesc"></p>
+        </div>
+        <button type="button" class="outline" id="refreshBtn">Actualizar</button>
+      </header>
+      <p id="warning" class="warn hidden"></p>
+      <div id="inventoryUI">
+        <div class="toolbar">
+          <input class="search" id="searchInput" placeholder="Buscar por nombre, componente, formato o ubicación" />
+          <span class="badge" id="countBadge">0 / 0</span>
+        </div>
+        <div class="table-shell">
+          <div id="tableEmpty" class="empty hidden">No hay resultados.</div>
+          <table id="invTable">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Componente</th>
+                <th>Formato</th>
+                <th style="text-align:right">Cantidad</th>
+                <th>Ubicación</th>
+              </tr>
+            </thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="fabricacionUI" class="hidden">
+        <div class="fab-grid">
+          <div class="field">
+            <label for="equipos">Equipos a fabricar</label>
+            <input id="equipos" type="number" min="0" value="1" />
+          </div>
+          <div class="field">
+            <label for="bomSearch">Agregar componente del inventario</label>
+            <input id="bomSearch" placeholder="Ej: 10 K, MOSFET, Led Rojo…" autocomplete="off" />
+            <ul class="suggestions hidden" id="suggestions"></ul>
+          </div>
+        </div>
+        <div class="toolbar">
+          <span class="badge" id="bomCount">0 materiales</span>
+          <span class="badge" id="bomStatus">Stock suficiente</span>
+        </div>
+        <div class="table-shell">
+          <div id="bomEmpty" class="empty">Todavía no hay materiales. Buscá un componente y sumalo a la lista.</div>
+          <table id="bomTable" class="hidden">
+            <thead>
+              <tr>
+                <th>Componente</th>
+                <th style="text-align:right">Por equipo</th>
+                <th style="text-align:right">Necesario</th>
+                <th style="text-align:right">Stock</th>
+                <th style="text-align:right">Faltante</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="bomBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SHEET_ID = "1q8mWsFabqvba5QccDGYsJMhxFPIq4vO9s3EPffKuGPI";
+    const SECTION_ALIASES = {
+      reparacion: "reparacion",
+      "diseño gabeteros": "gabeteros",
+      "diseno gabeteros": "gabeteros",
+      "diseño cajones": "cajones",
+      "diseno cajones": "cajones",
+    };
+
+    const VIEW_META = {
+      reparacion: {
+        title: "Reparacion",
+        description: "Stock asociado al área de reparación.",
+      },
+      gabeteros: {
+        title: "Diseño Gabeteros",
+        description: "Componentes preparados para diseño de gabeteros.",
+      },
+      cajones: {
+        title: "Diseño Cajones",
+        description: "Materiales y piezas para diseño de cajones.",
+      },
+      faltantes: {
+        title: "Faltantes de todo el inventario",
+        description: "Todos los ítems con cantidad en cero.",
+      },
+      fabricacion: {
+        title: "Cálculo de fabricación de equipos",
+        description: "Armá la lista de materiales por equipo y chequeá si el stock alcanza.",
+      },
+    };
+
+    let items = [];
+    let currentView = "menu";
+    let bomLines = [];
+    let warningText = "";
+
+    function normalize(value) {
+      return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function cellValue(cell) {
+      if (!cell) return "";
+      if (cell.f != null && cell.f !== "") return String(cell.f);
+      if (cell.v == null) return "";
+      return String(cell.v);
+    }
+
+    function parseGviz(payload) {
+      const rows = payload.table.rows || [];
+      let current = "reparacion";
+      const out = [];
+
+      rows.forEach((row, index) => {
+        const cells = row.c || [];
+        const nombre = cellValue(cells[0]).trim();
+        if (!nombre) return;
+
+        const alias = SECTION_ALIASES[normalize(nombre)];
+        const componente = cellValue(cells[1]).trim();
+        const formato = cellValue(cells[2]).trim();
+        const cantidadRaw = cellValue(cells[3]).trim();
+        const ubicacion = cellValue(cells[4]).trim();
+        const cantidad = Number(String(cantidadRaw).replace(",", ".")) || 0;
+
+        if (alias && !componente && !cantidadRaw) {
+          current = alias;
+          return;
+        }
+
+        out.push({
+          id: current + "-" + index + "-" + nombre + "-" + formato + "-" + ubicacion,
+          nombre,
+          componente,
+          formato,
+          cantidad,
+          ubicacion,
+          seccion: current,
+        });
+      });
+
+      return out;
+    }
+
+    function loadSheet() {
+      return new Promise((resolve, reject) => {
+        const callbackName = "__efeSheetCb_" + Date.now();
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("Timeout al leer Google Sheets"));
+        }, 20000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[callbackName] = (payload) => {
+          cleanup();
+          if (!payload || payload.status !== "ok") {
+            reject(new Error("Respuesta inválida de Google Sheets"));
+            return;
+          }
+          resolve(parseGviz(payload));
+        };
+
+        const script = document.createElement("script");
+        script.src =
+          "https://docs.google.com/spreadsheets/d/" +
+          SHEET_ID +
+          "/gviz/tq?tqx=out:json;responseHandler:" +
+          callbackName;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("No se pudo cargar el Sheet"));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    async function refreshInventory() {
+      warningText = "";
+      try {
+        items = await loadSheet();
+        document.getElementById("sourceLabel").textContent = "Google Sheets en vivo";
+        document.getElementById("itemCount").textContent =
+          items.length.toLocaleString("es-AR") + " ítems cargados";
+      } catch (err) {
+        items = [];
+        warningText =
+          "No se pudo leer Google Sheets (" +
+          (err && err.message ? err.message : "error") +
+          "). Revisá que el Sheet siga compartido en lectura.";
+        document.getElementById("sourceLabel").textContent = "Sin datos";
+        document.getElementById("itemCount").textContent = "0 ítems";
+      }
+      renderWarning();
+      if (currentView !== "menu") renderCurrentView();
+    }
+
+    function renderWarning() {
+      const el = document.getElementById("warning");
+      if (warningText) {
+        el.textContent = warningText;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+
+    function filterItems(view, query) {
+      let list;
+      if (view === "faltantes") list = items.filter((i) => i.cantidad === 0);
+      else list = items.filter((i) => i.seccion === view);
+
+      const q = normalize(query);
+      if (!q) return list;
+      return list.filter((item) =>
+        normalize(
+          [item.nombre, item.componente, item.formato, item.ubicacion].join(" "),
+        ).includes(q),
+      );
+    }
+
+    function renderInventoryTable(view) {
+      const query = document.getElementById("searchInput").value;
+      const all =
+        view === "faltantes"
+          ? items.filter((i) => i.cantidad === 0)
+          : items.filter((i) => i.seccion === view);
+      const filtered = filterItems(view, query);
+      const body = document.getElementById("invBody");
+      const empty = document.getElementById("tableEmpty");
+      const table = document.getElementById("invTable");
+
+      document.getElementById("countBadge").textContent =
+        filtered.length + " / " + all.length;
+
+      if (!filtered.length) {
+        empty.classList.remove("hidden");
+        table.classList.add("hidden");
+        body.innerHTML = "";
+        return;
+      }
+
+      empty.classList.add("hidden");
+      table.classList.remove("hidden");
+      body.innerHTML = filtered
+        .map(
+          (item) =>
+            '<tr class="' +
+            (item.cantidad === 0 ? "zero" : "") +
+            '">' +
+            "<td>" +
+            escapeHtml(item.nombre) +
+            "</td>" +
+            "<td>" +
+            escapeHtml(item.componente || "—") +
+            "</td>" +
+            "<td>" +
+            escapeHtml(item.formato || "—") +
+            "</td>" +
+            '<td class="num">' +
+            item.cantidad +
+            "</td>" +
+            "<td>" +
+            escapeHtml(item.ubicacion || "—") +
+            "</td>" +
+            "</tr>",
+        )
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showView(view) {
+      currentView = view;
+      const menu = document.getElementById("view-menu");
+      const panel = document.getElementById("view-panel");
+      if (view === "menu") {
+        menu.classList.remove("hidden");
+        panel.classList.add("hidden");
+        return;
+      }
+
+      menu.classList.add("hidden");
+      panel.classList.remove("hidden");
+      const meta = VIEW_META[view];
+      document.getElementById("panelTitle").textContent = meta.title;
+      document.getElementById("panelDesc").textContent = meta.description;
+      renderWarning();
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      const isFab = currentView === "fabricacion";
+      document.getElementById("inventoryUI").classList.toggle("hidden", isFab);
+      document.getElementById("fabricacionUI").classList.toggle("hidden", !isFab);
+      if (isFab) renderBom();
+      else renderInventoryTable(currentView);
+    }
+
+    function renderBom() {
+      const equipos = Number(document.getElementById("equipos").value) || 0;
+      const body = document.getElementById("bomBody");
+      const empty = document.getElementById("bomEmpty");
+      const table = document.getElementById("bomTable");
+      const byId = new Map(items.map((i) => [i.id, i]));
+
+      document.getElementById("bomCount").textContent =
+        bomLines.length + " materiales";
+
+      if (!bomLines.length) {
+        empty.classList.remove("hidden");
+        table.classList.add("hidden");
+        document.getElementById("bomStatus").textContent = "Stock suficiente";
+        document.getElementById("bomStatus").classList.remove("bad");
+        body.innerHTML = "";
+        return;
+      }
+
+      let deficits = 0;
+      const rows = bomLines.map((line) => {
+        const item = byId.get(line.itemId);
+        const stock = item ? item.cantidad : 0;
+        const required = line.perUnit * Math.max(0, equipos);
+        const deficit = Math.max(0, required - stock);
+        if (deficit > 0) deficits += 1;
+        return { line, item, stock, required, deficit };
+      });
+
+      const status = document.getElementById("bomStatus");
+      if (deficits > 0) {
+        status.textContent = deficits + " con faltante";
+        status.classList.add("bad");
+      } else {
+        status.textContent = "Stock suficiente";
+        status.classList.remove("bad");
+      }
+
+      empty.classList.add("hidden");
+      table.classList.remove("hidden");
+      body.innerHTML = rows
+        .map(({ line, item, stock, required, deficit }) => {
+          const detail = [item && item.componente, item && item.formato, item && item.ubicacion]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            '<tr class="' +
+            (deficit > 0 ? "zero" : "") +
+            '">' +
+            "<td><b>" +
+            escapeHtml(item ? item.nombre : "Ítem eliminado") +
+            "</b><div class='subtitle'>" +
+            escapeHtml(detail || "—") +
+            "</div></td>" +
+            '<td class="num"><input class="qty" type="number" min="0" data-key="' +
+            line.key +
+            '" value="' +
+            line.perUnit +
+            '" /></td>' +
+            '<td class="num">' +
+            required +
+            "</td>" +
+            '<td class="num">' +
+            stock +
+            "</td>" +
+            '<td class="num">' +
+            deficit +
+            "</td>" +
+            '<td style="text-align:right"><button type="button" class="icon-btn" data-remove="' +
+            line.key +
+            '" aria-label="Quitar">✕</button></td>' +
+            "</tr>"
+          );
+        })
+        .join("");
+    }
+
+    function finishIntro() {
+      const intro = document.getElementById("intro");
+      intro.classList.add("exit");
+      setTimeout(() => {
+        intro.classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+      }, 650);
+    }
+
+    // Intro timing
+    setTimeout(() => document.getElementById("introMark").classList.add("show"), 180);
+    setTimeout(() => document.getElementById("tagline").classList.add("show"), 1100);
+    setTimeout(finishIntro, 3200);
+    document.getElementById("skipIntro").addEventListener("click", finishIntro);
+
+    document.querySelectorAll(".menu-row").forEach((btn) => {
+      btn.addEventListener("click", () => showView(btn.dataset.view));
+    });
+    document.getElementById("backBtn").addEventListener("click", () => showView("menu"));
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      refreshInventory();
+    });
+    document.getElementById("searchInput").addEventListener("input", () => {
+      if (currentView !== "menu" && currentView !== "fabricacion") {
+        renderInventoryTable(currentView);
+      }
+    });
+
+    document.getElementById("equipos").addEventListener("input", renderBom);
+    document.getElementById("bomSearch").addEventListener("input", (e) => {
+      const q = normalize(e.target.value);
+      const box = document.getElementById("suggestions");
+      if (q.length < 1) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      const matches = items
+        .filter((item) =>
+          normalize([item.nombre, item.componente, item.formato].join(" ")).includes(q),
+        )
+        .slice(0, 8);
+      if (!matches.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = matches
+        .map(
+          (item) =>
+            "<li><button type='button' data-add='" +
+            escapeHtml(item.id) +
+            "'><span>" +
+            escapeHtml(item.nombre) +
+            (item.componente ? " · " + escapeHtml(item.componente) : "") +
+            (item.formato ? " · " + escapeHtml(item.formato) : "") +
+            "</span><em>stock " +
+            item.cantidad +
+            "</em></button></li>",
+        )
+        .join("");
+    });
+
+    document.getElementById("suggestions").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-add]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-add");
+      if (bomLines.some((l) => l.itemId === id)) return;
+      bomLines.push({ key: id + "-" + Date.now(), itemId: id, perUnit: 1 });
+      document.getElementById("bomSearch").value = "";
+      document.getElementById("suggestions").classList.add("hidden");
+      renderBom();
+    });
+
+    document.getElementById("bomBody").addEventListener("input", (e) => {
+      const input = e.target.closest("input[data-key]");
+      if (!input) return;
+      const key = input.getAttribute("data-key");
+      const value = Number(input.value) || 0;
+      bomLines = bomLines.map((l) =>
+        l.key === key ? { ...l, perUnit: value } : l,
+      );
+      renderBom();
+    });
+
+    document.getElementById("bomBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-remove]");
+      if (!btn) return;
+      const key = btn.getAttribute("data-remove");
+      bomLines = bomLines.filter((l) => l.key !== key);
+      renderBom();
+    });
+
+    refreshInventory();
+  </script>
+</body>
+</html>
