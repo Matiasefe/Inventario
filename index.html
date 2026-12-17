@@ -40,13 +40,15 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 .rip{position:absolute;border-radius:50%;background:rgba(255,160,90,.5);width:20px;height:20px;translate:-50% -50%;animation:rip .6s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(22);opacity:0}}
 /* PANEL */
-#panel{position:fixed;inset:0;z-index:20;display:grid;place-items:stretch;text-align:center;background:#050505;clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
+#panel{position:fixed;inset:0;z-index:20;display:grid;place-items:center;justify-items:center;text-align:center;background:#050505;clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
 #panel.open{clip-path:circle(150% at var(--x,50%) var(--y,50%))}#menu{transition:opacity .35s ease,visibility .35s}body.panel-open #menu{opacity:0;visibility:hidden;pointer-events:none}
 #panel h2{font-size:clamp(26px,7vw,44px);margin:0 0 8px;color:var(--o2)}#panel p{color:#aaa;margin:0 0 26px}
-#back{background:var(--o);color:#fff;border:0;border-radius:30px;padding:14px 34px;font-size:16px;cursor:pointer}
+#back{background:var(--o);color:#fff;border:0;border-radius:30px;padding:12px 28px;font-size:15px;cursor:pointer;width:auto;max-width:max-content}
 
-.panel-inner{width:min(1280px,100%);max-width:100%;height:100%;max-height:100%;overflow:auto;padding:clamp(1rem,2.5vh,1.75rem) clamp(1rem,3vw,2rem) 1.75rem;display:flex;flex-direction:column;box-sizing:border-box}
-.pbody{flex:1 1 auto;max-height:none!important;min-height:0;height:auto}
+.panel-inner{width:min(1100px,94vw);max-width:94vw;max-height:min(96vh,100%);overflow:auto;margin:0 auto;padding:clamp(1rem,2.5vh,1.75rem) clamp(1rem,3vw,2rem) 1.5rem;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}.panel-inner > h2,.panel-inner > .pmeta,.panel-inner > .ptools,.panel-inner > .pfab,.panel-inner > .pwarn,.panel-inner > .pbody{width:100%}
+#back{width:auto!important;min-width:0;align-self:center;display:inline-flex;justify-content:center;margin-top:.35rem}
+
+.pbody{flex:1 1 auto;width:100%;max-height:min(68vh,720px)!important;min-height:240px;height:auto}
 /* scrollbars */
 *{scrollbar-width:thin;scrollbar-color:#c8611a #141414}
 *::-webkit-scrollbar{width:10px;height:10px}
