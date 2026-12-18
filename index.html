@@ -54,7 +54,7 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 #panel h2{font-size:clamp(26px,7vw,44px);margin:0 0 8px;color:var(--o2)}#panel p{color:#aaa;margin:0 0 26px}
 #back{background:var(--o);color:#fff;border:0;border-radius:30px;padding:12px 28px;font-size:15px;cursor:pointer;width:auto;max-width:max-content}
 .panel-inner{width:min(1100px,94vw);max-width:94vw;max-height:min(96vh,100%);overflow:auto;margin:0 auto;padding:clamp(1rem,2.5vh,1.75rem) clamp(1rem,3vw,2rem) 1.5rem;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
-.panel-inner > h2,.panel-inner > .pmeta,.panel-inner > .ptools,.panel-inner > .pfab,.panel-inner > .pwarn,.panel-inner > .pbody{width:100%}
+.panel-inner > h2,.panel-inner > .pmeta,.panel-inner > .ptools,.panel-inner > .pfab,.panel-inner > .pwarn,.panel-inner > .pbody,.panel-inner > .calcbox{width:100%}
 #back{width:auto!important;min-width:0;align-self:center;display:inline-flex;justify-content:center;margin-top:.35rem}
 .pmeta{color:rgba(255,255,255,.55);margin:.25rem 0 1rem;font-size:.92rem}
 .ptools{display:flex;gap:.6rem;align-items:center;margin-bottom:.75rem;flex-wrap:wrap}
@@ -69,7 +69,7 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 .psug button{width:100%;display:flex;justify-content:space-between;gap:.5rem;background:transparent;border:0;color:#fff;padding:.45rem .55rem;border-radius:.5rem;text-align:left;cursor:pointer}
 .psug button:hover{background:rgba(200,97,26,.18)}
 .pwarn{margin:0 0 .75rem;padding:.65rem .8rem;border-radius:.7rem;border:1px solid rgba(200,97,26,.4);background:rgba(200,97,26,.12);color:#ffd7b3;font-size:.88rem}
-.pbody{flex:1 1 auto;width:100%;max-height:min(68vh,720px);min-height:240px;border:1px solid rgba(255,255,255,.1);border-radius:.85rem;overflow:auto;background:rgba(0,0,0,.28);margin-bottom:1rem;text-align:left}
+.pbody{flex:1 1 auto;width:100%;max-height:min(58vh,640px);min-height:280px;border:1px solid rgba(255,255,255,.1);border-radius:.85rem;overflow:auto;background:rgba(0,0,0,.28);margin-bottom:1rem;text-align:left}
 .pbody table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:100%}
 .pbody th,.pbody td{padding:.55rem .7rem;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;white-space:nowrap}
 .pbody th:nth-child(1),.pbody td:nth-child(1){min-width:9rem}
@@ -77,6 +77,14 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 .pbody th{position:sticky;top:0;background:#141414;color:rgba(255,255,255,.55);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 .pbody td.num{text-align:right;font-variant-numeric:tabular-nums}
 .pbody tr.zero{background:rgba(239,68,68,.1)}
+.pbody tr.limit{background:rgba(200,97,26,.12)}
+.calcbox{width:100%;margin:0 0 .7rem;padding:.7rem .9rem;border:1px solid rgba(200,97,26,.45);border-radius:.9rem;background:rgba(200,97,26,.1);text-align:left}
+.calcbox .k{font-size:1.7rem;font-weight:700;color:var(--o2);line-height:1.1}
+#panel .calcbox .sub{margin:.3rem 0 0;color:rgba(255,255,255,.72);font-size:.86rem}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:.35rem .7rem;cursor:pointer;font-size:.82rem}
+.chip.on{border-color:var(--o);background:rgba(200,97,26,.22)}
+.match{display:block;color:rgba(255,255,255,.5);font-size:.78rem;margin-top:.15rem;white-space:normal}
 .pbody .loading,.pbody .empty{padding:1.4rem;color:rgba(255,255,255,.55)}
 .qty,.pbody input[type=number]{width:4.8rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:.45rem;color:#fff;padding:.3rem .4rem;text-align:right}
 .iconx{background:transparent;border:0;color:rgba(255,255,255,.5);cursor:pointer}
@@ -105,11 +113,7 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
   <input id="psearch" type="search" placeholder="Buscar…" />
   <span id="pcount" class="pcount"></span>
 </div>
-<div id="panel-fab" class="pfab hidden">
-  <label>Equipos <input id="pequipos" type="number" min="0" value="1" /></label>
-  <input id="pbom" type="search" placeholder="Agregar componente…" autocomplete="off" />
-  <ul id="psug" class="psug hidden"></ul>
-</div>
+<div id="calcbox" class="calcbox hidden"></div>
 <div id="pwarn" class="pwarn hidden"></div>
 <div id="pbody" class="pbody"><p class="loading">Cargando inventario…</p></div>
 <button id="back">‹ Volver</button>
@@ -129,8 +133,8 @@ if(k<1)requestAnimationFrame(l);else{$('#splash').classList.add('done');$('#menu
 
 const SHEET_ID='1q8mWsFabqvba5QccDGYsJMhxFPIq4vO9s3EPffKuGPI';
 const ALIAS={reparacion:'reparacion','diseño gabeteros':'gabeteros','diseno gabeteros':'gabeteros','diseño cajones':'cajones','diseno cajones':'cajones'};
-const DESC={reparacion:'Stock del área de reparación.',gabeteros:'Componentes para diseño de gabeteros.',cajones:'Materiales y piezas de cajones.',faltantes:'Ítems con cantidad en cero.',calculo:'BOM por equipo y chequeo de stock.'};
-let items=[], currentView=null, bom=[];
+const DESC={reparacion:'Stock del área de reparación.',gabeteros:'Componentes para diseño de gabeteros.',cajones:'Materiales y piezas de cajones.',faltantes:'Ítems con cantidad en cero.',calculo:'Hoja efeTEST: equipos completos según stock y cantidad por equipo.'};
+let items=[], bomRows=[], currentView=null, calcFilter='todos';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 function cell(c){if(!c)return'';if(c.f!=null&&c.f!=='')return String(c.f);return c.v==null?'':String(c.v)}
@@ -146,23 +150,38 @@ function parseGviz(payload){
   });
   return out;
 }
-function loadSheet(){
+function loadSheet(sheet){
   return new Promise((resolve,reject)=>{
-    const cb='__efe_'+Date.now();
+    const cb='__efe_'+Date.now()+'_'+Math.random().toString(36).slice(2);
     const t=setTimeout(()=>{cleanup();reject(new Error('Timeout Sheet'))},20000);
     function cleanup(){clearTimeout(t);delete window[cb];s.remove()}
-    window[cb]=(payload)=>{cleanup(); if(!payload||payload.status!=='ok')return reject(new Error('Sheet inválido')); resolve(parseGviz(payload))};
+    window[cb]=(payload)=>{cleanup(); if(!payload||payload.status!=='ok')return reject(new Error('Sheet inválido')); resolve(payload)};
     const s=document.createElement('script');
-    s.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json;responseHandler:'+cb;
+    s.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json;responseHandler:'+cb+(sheet?'&sheet='+encodeURIComponent(sheet):'');
     s.onerror=()=>{cleanup();reject(new Error('No se pudo cargar Sheet'))};
     document.body.appendChild(s);
   });
 }
+function parseBom(payload){
+  const out=[];
+  (payload.table.rows||[]).forEach(row=>{
+    const cells=row.c||[];
+    const pcb=cell(cells[0]).trim(), componente=cell(cells[1]).trim();
+    const cantidad=Number(String(cell(cells[2])).replace(',','.'))||0;
+    if(!componente) return;
+    out.push({pcb, componente, cantidad});
+  });
+  return out;
+}
 let warning='';
 async function refreshInventory(){
   warning='';
-  try{items=await loadSheet(); $('#pwarn').classList.add('hidden')}
-  catch(err){items=[]; warning='No se pudo leer Google Sheets ('+(err.message||'error')+').'; $('#pwarn').textContent=warning; $('#pwarn').classList.remove('hidden')}
+  try{
+    const [invPayload, bomPayload]=await Promise.all([loadSheet(), loadSheet('efeTEST')]);
+    items=parseGviz(invPayload); bomRows=parseBom(bomPayload); $('#pwarn').classList.add('hidden');
+  }catch(err){
+    items=[]; bomRows=[]; warning='No se pudo leer Google Sheets ('+(err.message||'error')+').'; $('#pwarn').textContent=warning; $('#pwarn').classList.remove('hidden');
+  }
   if(currentView) renderView();
 }
 function listFor(view){
@@ -178,28 +197,211 @@ function renderTable(list, q){
     filtered.map(i=>'<tr class="'+(i.cantidad===0?'zero':'')+'"><td>'+esc(i.nombre)+'</td><td>'+esc(i.componente||'—')+'</td><td>'+esc(i.formato||'—')+'</td><td class="num">'+i.cantidad+'</td><td>'+esc(i.ubicacion||'—')+'</td></tr>').join('')+
     '</tbody></table>';
 }
-function renderBom(){
-  const equipos=Number($('#pequipos').value)||0; const byId=new Map(items.map(i=>[i.id,i]));
-  if(!bom.length){ $('#pbody').innerHTML='<p class="empty">Buscá un componente y sumalo al cálculo.</p>'; $('#pcount').textContent=bom.length+' materiales'; return; }
-  let deficits=0;
-  const rows=bom.map(line=>{
-    const item=byId.get(line.id); const stock=item?item.cantidad:0; const req=line.per*Math.max(0,equipos); const def=Math.max(0,req-stock);
-    if(def>0)deficits++;
-    return {line,item,stock,req,def};
+const keyName=s=>norm(s).replace(/siemple/g,'simple').replace(/relay/g,'rele').replace(/pota fusible/g,'porta fusible').replace(/portafusibe/g,'porta fusible').replace(/portafusible/g,'porta fusible').replace(/\btres\b/g,'3').replace(/\bdos\b/g,'2').replace(/lso/g,'ls0');
+const compact=s=>keyName(s).replace(/[^a-z0-9.]/g,'');
+const blobOf=it=>keyName([it.nombre,it.componente,it.formato].join(' '));
+function addSuffix(hits, ck){
+  const seen=new Set(hits.map(it=>it.id));
+  items.forEach(it=>{
+    const ic=compact(it.nombre);
+    if(seen.has(it.id) || !ck || ic.length<=ck.length) return;
+    const suf=ic.slice(ck.length);
+    if(ic.startsWith(ck) && suf.length>=1 && suf.length<=5 && /[a-z]/.test(suf) && /^[a-z0-9]+$/.test(suf)) hits.push(it);
   });
-  $('#pcount').textContent=bom.length+' materiales'+(deficits?' · '+deficits+' faltantes':' · OK');
-  $('#pbody').innerHTML='<table><thead><tr><th>Componente</th><th style="text-align:right">Por equipo</th><th style="text-align:right">Necesario</th><th style="text-align:right">Stock</th><th style="text-align:right">Faltante</th><th></th></tr></thead><tbody>'+
-    rows.map(({line,item,stock,req,def})=>'<tr class="'+(def>0?'zero':'')+'"><td><b>'+esc(item?item.nombre:'?')+'</b></td><td class="num"><input class="qty" data-k="'+line.key+'" type="number" min="0" value="'+line.per+'"/></td><td class="num">'+req+'</td><td class="num">'+stock+'</td><td class="num">'+def+'</td><td><button class="iconx" data-x="'+line.key+'">✕</button></td></tr>').join('')+
-    '</tbody></table>';
+  return hits;
+}
+function ledSpec(label){
+  const k=keyName(label); if(!/\bled\b/.test(k) && !/^(azul|verde|rojo|blanco|naranja)\b/.test(k)) return null;
+  const colors=['azul','verde','rojo','blanco','naranja','amarillo'].filter(c=>new RegExp('\\b'+c+'\\b').test(k));
+  if(!colors.length) return null;
+  const mm=(k.match(/\b(\d+)\s*mm\b/)||[])[1]||null;
+  return {colors, mm};
+}
+function itemLed(it){
+  const b=blobOf(it);
+  if(/porta led|potencia|conector/.test(b)) return null;
+  const colors=['azul','verde','rojo','blanco','naranja','amarillo'].filter(c=>new RegExp('\\b'+(c==='amarillo'?'amarill[oa]':c)+'\\b').test(b));
+  if(!colors.length) return null;
+  if(!/\bled\b/.test(b) && compact(it.componente)!=='led') return null;
+  const mm=(b.match(/(\d+)\s*mm/)||[])[1]||null;
+  return {colors, mm, loose:/opac|transp/.test(b)};
+}
+function dbSpec(label){
+  const k=keyName(label); const m=k.match(/\bdb\s*-?\s*(\d+)/) || compact(label).match(/db(\d+)/);
+  if(!m) return null;
+  return {size:m[1], macho:/\bmacho\b/.test(k), hembra:/\bhembra\b/.test(k), doble:/\bdoble\b/.test(k), simple:/\bsimple\b/.test(k), cable:/\bcable/.test(k), placa:/\bplaca\b/.test(k)};
+}
+function matchPart(part){
+  const label=part.label, ck=compact(label), nk=keyName(label);
+  if(part.pcb) return {hits:items.filter(it=>compact(it.nombre)===compact(label)), note:'PCB'};
+  const v=(nk.match(/(\d+)\s*v\b/)||[])[1];
+  const cap=(nk.match(/^(\d+(?:\.\d+)?\s*[unp]?f)\b/)||[])[1];
+  let exact=items.filter(it=>compact(it.nombre)===ck);
+  if(exact.length){
+    exact=addSuffix(exact, ck);
+    if(v){ const pref=exact.filter(it=>compact(blobOf(it)).includes(v+'v')); if(pref.length) return {hits:pref, note:'nombre y tensión'}; }
+    return {hits:exact, note: exact.length>1?'nombre y variantes':'nombre'};
+  }
+  const ls=ledSpec(label);
+  if(ls){
+    const hits=items.filter(it=>{
+      const il=itemLed(it); if(!il) return false;
+      if(il.colors.slice().sort().join()!==ls.colors.slice().sort().join()) return false;
+      if(!ls.mm) return true;
+      if(il.mm) return il.mm===ls.mm;
+      return ls.mm==='5' && il.loose;
+    });
+    return {hits, note:'LED por color y tamaño'};
+  }
+  const ds=dbSpec(label);
+  if(ds){
+    let hits=items.filter(it=>{
+      const b=blobOf(it); if(/carcasa/.test(b)) return false;
+      const m=b.match(/db\s*-?\s*(\d+)/); if(!m || m[1]!==ds.size) return false;
+      const macho=/\bmacho\b/.test(b), hembra=/\bhembra\b/.test(b), doble=/\bdoble\b/.test(b);
+      if(ds.macho && hembra && !macho) return false;
+      if(ds.hembra && macho && !hembra) return false;
+      if(ds.macho && !macho && (macho||hembra)) return false;
+      if(ds.hembra && !hembra && (macho||hembra)) return false;
+      if(ds.doble && !doble) return false;
+      if(!ds.doble && (ds.simple || ds.macho || ds.hembra) && doble) return false;
+      if(ds.cable && !/cable/.test(b)) return false;
+      if(ds.placa && !/placa/.test(b)) return false;
+      return true;
+    });
+    if(ds.macho || ds.hembra){
+      const gendered=hits.filter(it=>/\bmacho\b|\bhembra\b/.test(blobOf(it)));
+      if(gendered.length) hits=gendered;
+    }
+    return {hits, note:'conector DB'};
+  }
+  if(cap && v){
+    const same=items.filter(it=>compact(it.nombre)===compact(cap));
+    const pref=same.filter(it=>compact(blobOf(it)).includes(v+'v'));
+    if(pref.length) return {hits:pref, note:'valor y tensión'};
+    if(same.length) return {hits:same, note:'mismo valor; la tensión no figura en el stock'};
+  }
+  if(ck.includes('23d03')) return {hits:items.filter(it=>compact(blobOf(it)).includes('23d03')), note:'código 23D03'};
+  const sw=nk.match(/(?:interruptor|llave)\s*(\d)\s*puntos/);
+  if(sw){
+    const n=sw[1];
+    return {hits:items.filter(it=>{
+      const b=blobOf(it); if(compact(b).includes('23d03') || /indicador|con led/.test(b)) return false;
+      return new RegExp('llaves?\\s*(?:de\\s*)?'+n+'\\s*puntos').test(b) || new RegExp('interruptores?\\s*'+n+'\\s*puntos').test(b);
+    }), note:'llave / interruptor'};
+  }
+  if(/porta/.test(nk) && /fus/.test(nk)) return {hits:items.filter(it=>/porta/.test(blobOf(it)) && /fus/.test(blobOf(it))), note:'porta fusible'};
+  if(/ficha banana/.test(nk)) return {hits:items.filter(it=>/ficha banana/.test(blobOf(it))), note:'ficha banana macho y hembra'};
+  if(nk==='cooler') return {hits:items.filter(it=>compact(it.componente)==='cooler'), note:'suma de coolers'};
+  if(nk==='varistor') return {hits:items.filter(it=>/varistor/.test(blobOf(it))), note:'varistor'};
+  const codes=['hk19f','hf32fa','cmp7','tq2','mcp41hv51','tlc272','uln2003','irf7342','irf7341','fdd8447','stm32f103','stm32f407zgt','tja1040','cd4051'];
+  for(const code of codes){
+    if(!ck.includes(code)) continue;
+    let hits=items.filter(it=>compact(blobOf(it)).includes(code));
+    if(code==='hf32fa'){ const pref=hits.filter(it=>compact(it.nombre).includes('hf32fag')); if(pref.length) hits=pref; }
+    return {hits, note:'código '+code.toUpperCase()};
+  }
+  if(/sn74ls04|74ls04/.test(ck)) return {hits:items.filter(it=>/sn74ls04|74ls04/.test(compact(blobOf(it)))), note:'código SN74LS04'};
+  if(/\bmini\b/.test(nk) && /\bspdt\b/.test(nk)) return {hits:items.filter(it=>/\bmini\b/.test(blobOf(it)) && /spdt|spines/.test(blobOf(it))), note:'relé mini'};
+  const partial=[];
+  items.forEach(it=>{
+    const ic=compact(it.nombre); if(!ic || !/\d/.test(ic) || ic.length<8) return;
+    if(ck.startsWith(ic) && ck.length-ic.length>=1 && ck.length-ic.length<=4 && /^[a-z0-9]+$/.test(ck.slice(ic.length))) partial.push(it);
+    else if(ic.startsWith(ck) && ic.length-ck.length>=1 && ic.length-ck.length<=5 && ck.length>=6 && /[a-z]/.test(ic.slice(ck.length)) && /^[a-z0-9]+$/.test(ic.slice(ck.length))) partial.push(it);
+  });
+  if(partial.length) return {hits:partial, note:'código parcial'};
+  return {hits:[], note:'sin coincidencia'};
+}
+function aggregateBom(){
+  const map=new Map();
+  bomRows.forEach(row=>{
+    const isPcb=compact(row.componente)==='pcb';
+    const key=isPcb?'pcb:'+compact(row.pcb):'part:'+compact(row.componente);
+    if(!map.has(key)) map.set(key,{key, pcb:isPcb, label:isPcb?row.pcb:row.componente, need:0, boards:[]});
+    const rec=map.get(key); rec.need+=row.cantidad;
+    if(row.pcb && !rec.boards.includes(row.pcb)) rec.boards.push(row.pcb);
+  });
+  return [...map.values()];
+}
+function maxFlow(parts, n){
+  const rows=[]; const index=new Map();
+  parts.forEach(p=>p.hits.forEach(it=>{ if(!index.has(it.id)){ index.set(it.id, rows.length); rows.push(it);} }));
+  const N=parts.length, M=rows.length, S=N+M, T=S+1, G=Array.from({length:T+1},()=>[]);
+  const add=(a,b,c)=>{G[a].push({to:b,cap:c,rev:G[b].length}); G[b].push({to:a,cap:0,rev:G[a].length-1});};
+  let demand=0;
+  parts.forEach((p,i)=>{ const need=p.need*n; demand+=need; add(S,i,need); p.hits.forEach(it=>add(i, N+index.get(it.id), 1e12)); });
+  rows.forEach((it,j)=>add(N+j, T, Math.max(0,it.cantidad)));
+  let flow=0;
+  while(true){
+    const prev=Array(T+1).fill(null); const q=[S]; prev[S]={v:S};
+    for(let qi=0; qi<q.length && !prev[T]; qi++){
+      const v=q[qi];
+      for(let ei=0; ei<G[v].length; ei++){
+        const e=G[v][ei];
+        if(!prev[e.to] && e.cap>1e-9){ prev[e.to]={v,ei}; q.push(e.to); }
+      }
+    }
+    if(!prev[T]) break;
+    let addf=Infinity;
+    for(let v=T; v!==S; ){ const p=prev[v]; addf=Math.min(addf, G[p.v][p.ei].cap); v=p.v; }
+    for(let v=T; v!==S; ){ const p=prev[v]; const e=G[p.v][p.ei]; e.cap-=addf; G[e.to][e.rev].cap+=addf; v=p.v; }
+    flow+=addf;
+  }
+  return flow+1e-6>=demand;
+}
+function buildCalc(){
+  const parts=aggregateBom().map(part=>{
+    const m=matchPart(part);
+    const stock=m.hits.reduce((s,it)=>s+it.cantidad,0);
+    const possible=part.need>0?Math.floor(stock/part.need):0;
+    return {...part, hits:m.hits, note:m.note, stock, possible, unmatched:!m.hits.length};
+  });
+  let hi=parts.length?Infinity:0;
+  parts.forEach(p=>{ if(p.need>0) hi=Math.min(hi, p.unmatched?0:p.possible); });
+  if(!isFinite(hi)) hi=0;
+  let lo=0;
+  while(lo<hi){ const mid=Math.ceil((lo+hi+1)/2); if(maxFlow(parts, mid)) lo=mid; else hi=mid-1; }
+  const kits=parts.length?lo:0;
+  parts.sort((a,b)=>a.possible-b.possible || a.label.localeCompare(b.label,'es'));
+  return {parts, kits};
+}
+function renderCalc(){
+  const box=$('#calcbox');
+  if(!bomRows.length){ box.classList.add('hidden'); $('#pbody').innerHTML='<p class="'+(warning?'empty':'loading')+'">'+(warning?'No se pudo leer la hoja efeTEST.':'Cargando hoja efeTEST…')+'</p>'; $('#pcount').textContent=''; return; }
+  const calc=buildCalc();
+  const limiters=calc.parts.filter(p=>p.unmatched || p.possible===calc.kits);
+  box.classList.remove('hidden');
+  box.innerHTML='<div class="k">'+calc.kits+' equipo'+(calc.kits===1?'':'s')+'</div><p class="sub">Equipos efeTEST completos con el stock actual. Se toma el mínimo de stock dividido la cantidad por equipo. Si un componente se repite en varias placas, esas cantidades se suman. '+limiters.length+' componente'+(limiters.length===1?'':'s')+' limitan el armado; el filtro Limitan los muestra en la tabla.</p>';
+  const q=norm($('#psearch').value).replace(/\s+/g,'');
+  let list=calc.parts;
+  if(calcFilter==='limitan') list=list.filter(p=>p.unmatched || p.possible===calc.kits);
+  if(calcFilter==='sin') list=list.filter(p=>p.unmatched);
+  if(q) list=list.filter(p=>norm([p.label,p.boards.join(' '),p.note,p.hits.map(h=>h.nombre+' '+h.formato).join(' ')].join(' ')).replace(/\s+/g,'').includes(q));
+  $('#pcount').textContent=list.length+' / '+calc.parts.length+' componentes';
+  if(!list.length){ $('#pbody').innerHTML='<p class="empty">No hay resultados.</p>'; return; }
+  $('#pbody').innerHTML='<table><thead><tr><th>Componente</th><th>Placas</th><th style="text-align:right">Por equipo</th><th style="text-align:right">Stock</th><th style="text-align:right">Alcanza para</th></tr></thead><tbody>'+
+    list.map(p=>{
+      const cls=p.unmatched||p.possible===0?'zero':(p.possible===calc.kits?'limit':'');
+      const used=p.hits.length?p.hits.map(h=>esc(h.nombre)+(h.formato?' · '+esc(h.formato):'')+' ('+h.cantidad+')').join(', '):'Sin coincidencia en el inventario';
+      return '<tr class="'+cls+'"><td><b>'+esc(p.label)+'</b><span class="match">'+esc(p.note)+' · '+used+'</span></td><td>'+esc(p.boards.join(', '))+'</td><td class="num">'+p.need+'</td><td class="num">'+p.stock+'</td><td class="num">'+p.possible+'</td></tr>';
+    }).join('')+'</tbody></table>';
 }
 function renderView(){
   const view=currentView; if(!view)return;
   const isCalc=view==='calculo';
-  $('#panel-tools').classList.toggle('hidden', isCalc);
-  $('#panel-fab').classList.toggle('hidden', !isCalc);
+  $('#calcbox').classList.toggle('hidden', !isCalc);
   $('#pmeta').textContent=DESC[view]||'';
+  $('#psearch').placeholder=isCalc?'Buscar componente de efeTEST…':'Buscar…';
+  const tools=$('#panel-tools');
+  let chips=tools.querySelector('.chips');
+  if(isCalc && !chips){
+    chips=document.createElement('div'); chips.className='chips';
+    chips.innerHTML='<button type="button" class="chip on" data-f="todos">Todos</button><button type="button" class="chip" data-f="limitan">Limitan</button><button type="button" class="chip" data-f="sin">Sin coincidencia</button>';
+    tools.appendChild(chips);
+  }
+  if(chips){ chips.classList.toggle('hidden', !isCalc); chips.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on', b.getAttribute('data-f')===calcFilter)); }
   if(warning){$('#pwarn').textContent=warning;$('#pwarn').classList.remove('hidden')} else $('#pwarn').classList.add('hidden');
-  if(isCalc) renderBom(); else renderTable(listFor(view), norm($('#psearch').value));
+  if(isCalc) renderCalc(); else renderTable(listFor(view), norm($('#psearch').value));
 }
 document.querySelectorAll('.btn').forEach(b=>{
   b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');b.style.setProperty('--rx',-((e.clientY-r.top)/r.height-.5)*10+'deg')});
@@ -208,35 +410,18 @@ document.querySelectorAll('.btn').forEach(b=>{
     const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.appendChild(s);setTimeout(()=>s.remove(),600);
     const p=$('#panel');p.style.setProperty('--x',e.clientX+'px');p.style.setProperty('--y',e.clientY+'px');
     $('#ptitle').textContent=b.querySelector('.tx').textContent;
-    currentView=b.dataset.v; $('#psearch').value=''; $('#pbody').innerHTML='<p class="loading">Cargando inventario…</p>';
+    currentView=b.dataset.v; calcFilter='todos'; $('#psearch').value=''; $('#pbody').innerHTML='<p class="loading">Cargando inventario…</p>';
     setTimeout(()=>{p.classList.add('open');document.body.classList.add('panel-open')},120);
     renderView();
   });
 });
 $('#back').onclick=()=>{$('#panel').classList.remove('open');document.body.classList.remove('panel-open'); currentView=null};
-$('#psearch').addEventListener('input',()=>{ if(currentView && currentView!=='calculo') renderView(); });
-$('#pequipos').addEventListener('input',()=>{ if(currentView==='calculo') renderBom(); });
-$('#pbom').addEventListener('input',e=>{
-  const q=norm(e.target.value), box=$('#psug');
-  if(q.length<1){box.classList.add('hidden');box.innerHTML='';return}
-  const qq=q.replace(/\s+/g,''); const matches=items.filter(i=>norm([i.nombre,i.componente,i.formato].join(' ')).replace(/\s+/g,'').includes(qq)).slice(0,8);
-  if(!matches.length){box.classList.add('hidden');box.innerHTML='';return}
-  box.classList.remove('hidden');
-  box.innerHTML=matches.map(i=>'<li><button type="button" data-add="'+esc(i.id)+'"><span>'+esc(i.nombre)+(i.componente?' · '+esc(i.componente):'')+'</span><em>stock '+i.cantidad+'</em></button></li>').join('');
-});
-$('#psug').addEventListener('click',e=>{
-  const btn=e.target.closest('button[data-add]'); if(!btn)return;
-  const id=btn.getAttribute('data-add'); if(bom.some(l=>l.id===id))return;
-  bom.push({key:id+'-'+Date.now(), id, per:1}); $('#pbom').value=''; $('#psug').classList.add('hidden'); renderBom();
-});
-$('#pbody').addEventListener('input',e=>{
-  const input=e.target.closest('input[data-k]'); if(!input)return;
-  const key=input.getAttribute('data-k'); const val=Number(input.value)||0;
-  bom=bom.map(l=>l.key===key?{...l,per:val}:l); renderBom();
-});
-$('#pbody').addEventListener('click',e=>{
-  const btn=e.target.closest('button[data-x]'); if(!btn)return;
-  bom=bom.filter(l=>l.key!==btn.getAttribute('data-x')); renderBom();
+$('#psearch').addEventListener('input',()=>{ if(currentView) renderView(); });
+$('#panel-tools').addEventListener('click',e=>{
+  const chip=e.target.closest('button[data-f]'); if(!chip || currentView!=='calculo') return;
+  calcFilter=chip.getAttribute('data-f');
+  document.querySelectorAll('#panel-tools .chip').forEach(b=>b.classList.toggle('on', b===chip));
+  renderCalc();
 });
 refreshInventory();
 </script></body></html>
