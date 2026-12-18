@@ -48,10 +48,46 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes fin{to{opacity:1}}
 @keyframes lgl{50%{filter:drop-shadow(0 0 14px rgba(255,138,61,.55))}}@keyframes po{50%{stroke:#ff8a3d}}
 /* PANEL */
-#panel{position:fixed;inset:0;z-index:8;display:grid;place-items:center;text-align:center;background:rgba(0,0,0,.92);clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
+#panel{position:fixed;inset:0;z-index:20;display:grid;place-items:start center;justify-items:center;align-content:start;text-align:center;background:#050505;clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .7s cubic-bezier(.7,0,.2,1);overflow:auto}
 #panel.open{clip-path:circle(150% at var(--x,50%) var(--y,50%))}
+#menu{transition:opacity .35s ease,visibility .35s}body.panel-open #menu{opacity:0;visibility:hidden;pointer-events:none}
 #panel h2{font-size:clamp(26px,7vw,44px);margin:0 0 8px;color:var(--o2)}#panel p{color:#aaa;margin:0 0 26px}
-#back{background:var(--o);color:#fff;border:0;border-radius:30px;padding:14px 34px;font-size:16px;cursor:pointer}
+#back{background:var(--o);color:#fff;border:0;border-radius:30px;padding:12px 28px;font-size:15px;cursor:pointer;width:auto;max-width:max-content}
+.panel-inner{width:min(1100px,94vw);max-width:94vw;max-height:min(96vh,100%);overflow:auto;margin:0 auto;padding:clamp(1rem,2.5vh,1.75rem) clamp(1rem,3vw,2rem) 1.5rem;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
+.panel-inner > h2,.panel-inner > .pmeta,.panel-inner > .ptools,.panel-inner > .pfab,.panel-inner > .pwarn,.panel-inner > .pbody{width:100%}
+#back{width:auto!important;min-width:0;align-self:center;display:inline-flex;justify-content:center;margin-top:.35rem}
+.pmeta{color:rgba(255,255,255,.55);margin:.25rem 0 1rem;font-size:.92rem}
+.ptools{display:flex;gap:.6rem;align-items:center;margin-bottom:.75rem;flex-wrap:wrap}
+.ptools input,.pfab input,.pfab label input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:.7rem;color:#fff;padding:.55rem .75rem;outline:none;min-width:0}
+.ptools input{flex:1 1 220px}
+.ptools input:focus,.pfab input:focus{border-color:var(--o)}
+.pcount{font-size:.85rem;color:rgba(255,255,255,.55)}
+.pfab{display:grid;grid-template-columns:140px 1fr;gap:.55rem;margin-bottom:.75rem;position:relative;width:100%}
+.pfab.hidden,.hidden{display:none!important}
+.pfab label{display:flex;flex-direction:column;gap:.3rem;font-size:.75rem;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.06em;text-align:left}
+.psug{position:absolute;left:140px;right:0;top:100%;margin:.35rem 0 0;padding:.35rem;list-style:none;background:#121212;border:1px solid rgba(255,255,255,.14);border-radius:.7rem;z-index:5;max-height:220px;overflow:auto;text-align:left}
+.psug button{width:100%;display:flex;justify-content:space-between;gap:.5rem;background:transparent;border:0;color:#fff;padding:.45rem .55rem;border-radius:.5rem;text-align:left;cursor:pointer}
+.psug button:hover{background:rgba(200,97,26,.18)}
+.pwarn{margin:0 0 .75rem;padding:.65rem .8rem;border-radius:.7rem;border:1px solid rgba(200,97,26,.4);background:rgba(200,97,26,.12);color:#ffd7b3;font-size:.88rem}
+.pbody{flex:1 1 auto;width:100%;max-height:min(68vh,720px);min-height:240px;border:1px solid rgba(255,255,255,.1);border-radius:.85rem;overflow:auto;background:rgba(0,0,0,.28);margin-bottom:1rem;text-align:left}
+.pbody table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:100%}
+.pbody th,.pbody td{padding:.55rem .7rem;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;white-space:nowrap}
+.pbody th:nth-child(1),.pbody td:nth-child(1){min-width:9rem}
+@media(min-width:900px){.pbody th,.pbody td{white-space:normal}}
+.pbody th{position:sticky;top:0;background:#141414;color:rgba(255,255,255,.55);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+.pbody td.num{text-align:right;font-variant-numeric:tabular-nums}
+.pbody tr.zero{background:rgba(239,68,68,.1)}
+.pbody .loading,.pbody .empty{padding:1.4rem;color:rgba(255,255,255,.55)}
+.qty,.pbody input[type=number]{width:4.8rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:.45rem;color:#fff;padding:.3rem .4rem;text-align:right}
+.iconx{background:transparent;border:0;color:rgba(255,255,255,.5);cursor:pointer}
+.iconx:hover{color:#ef4444}
+*{scrollbar-width:thin;scrollbar-color:#c8611a #141414}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:#141414;border-radius:999px}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e07a28,#c8611a);border-radius:999px;border:2px solid #141414}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff8a3d,#e07a28)}
+*::-webkit-scrollbar-corner{background:#141414}
+@media(max-width:720px){.pfab{grid-template-columns:1fr}.psug{left:0}.pbody th,.pbody td{padding:.45rem .5rem;font-size:.82rem}.pbody{overflow-x:auto;-webkit-overflow-scrolling:touch}}
 </style></head><body>
 <canvas id="bg"></canvas>
 <div id="splash"><div class="curt t"></div><div class="curt b"></div>
@@ -62,7 +98,22 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 <path class="o" pathLength="1" style="--d:1" d="M204 312L252 205C280 140 320 60 385 58C418 57 440 75 455 92M258 175H440"/>
 <path class="w" pathLength="1" style="--d:2" d="M459 175H619A80 80 0 1 0 601 226"/>
 <text x="334" y="388" text-anchor="middle" textLength="420" lengthAdjust="spacing">ELECTRÓNICA EN MOVIMIENTO</text></svg><p>Menú principal</p></div><button class="btn" data-v="reparacion" style="--i:0"><span class="ic"><svg viewBox="-50 -50 100 100"><path d="M-30 30 L10 -10 A24 24 0 1 1 30 -30 L14 -14 L20 -2 L32 -8 L38 4 L-22 38 Z"/></svg></span><span class="tx">Reparación</span><span class="ar">›</span><i class="shine"></i></button><button class="btn" data-v="gabeteros" style="--i:1"><span class="ic"><svg viewBox="-50 -50 100 100"><rect x="-32" y="-38" width="64" height="76" rx="4"/><path d="M0 -38V38M-32 0H32"/><circle cx="-8" cy="-18" r="3"/><circle cx="8" cy="-18" r="3"/><circle cx="-8" cy="18" r="3"/><circle cx="8" cy="18" r="3"/></svg></span><span class="tx">Diseño Gabeteros</span><span class="ar">›</span><i class="shine"></i></button><button class="btn" data-v="cajones" style="--i:2"><span class="ic"><svg viewBox="-50 -50 100 100"><rect x="-36" y="-34" width="72" height="68" rx="4"/><path d="M-36 -11H36M-36 12H36M-10 -22H10M-10 1H10M-10 24H10"/></svg></span><span class="tx">Diseño cajones</span><span class="ar">›</span><i class="shine"></i></button><button class="btn" data-v="faltantes" style="--i:3"><span class="ic"><svg viewBox="-50 -50 100 100"><path d="M-34 -14L0 -34L34 -14V26L0 38L-34 26ZM-34 -14L0 4L34 -14M0 4V38"/></svg></span><span class="tx">Faltantes de todo el inventario</span><span class="ar">›</span><i class="shine"></i></button><button class="btn" data-v="calculo" style="--i:4"><span class="ic"><svg viewBox="-50 -50 100 100"><rect x="-30" y="-38" width="60" height="76" rx="6"/><rect x="-22" y="-30" width="44" height="16"/><path d="M-18 0h8M-4 0h8M10 0h8M-18 14h8M-4 14h8M10 14h8M-18 28h8M-4 28h8M10 28h8"/></svg></span><span class="tx">Cálculo de fabricación de equipos</span><span class="ar">›</span><i class="shine"></i></button></main>
-<section id="panel"><div><h2 id="ptitle"></h2><p>Sección en construcción</p><button id="back">‹ Volver</button></div></section>
+<section id="panel"><div class="panel-inner">
+<h2 id="ptitle"></h2>
+<p id="pmeta" class="pmeta"></p>
+<div id="panel-tools" class="ptools">
+  <input id="psearch" type="search" placeholder="Buscar…" />
+  <span id="pcount" class="pcount"></span>
+</div>
+<div id="panel-fab" class="pfab hidden">
+  <label>Equipos <input id="pequipos" type="number" min="0" value="1" /></label>
+  <input id="pbom" type="search" placeholder="Agregar componente…" autocomplete="off" />
+  <ul id="psug" class="psug hidden"></ul>
+</div>
+<div id="pwarn" class="pwarn hidden"></div>
+<div id="pbody" class="pbody"><p class="loading">Cargando inventario…</p></div>
+<button id="back">‹ Volver</button>
+</div></section>
 <script>
 const $=s=>document.querySelector(s),cv=$('#bg'),c=cv.getContext('2d');let W,H,P=[];
 function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;P=Array.from({length:Math.min(70,W/16|0)},()=>({x:Math.random()*W,y:Math.random()*H,v:.2+Math.random()*.6,r:1+Math.random()*2}))}
@@ -75,12 +126,117 @@ c.fillStyle='#ff8a3d';c.beginPath();c.arc(P[i].x,P[i].y,P[i].r,0,7);c.fill()}req
 const t0=performance.now(),D=2800;
 (function l(){const k=Math.min((performance.now()-t0)/D,1),e=1-Math.pow(1-k,3);$('#fill').style.width=e*100+'%';$('#pct').textContent=Math.round(e*100)+'%';
 if(k<1)requestAnimationFrame(l);else{$('#splash').classList.add('done');$('#menu').classList.add('show');setTimeout(()=>{$('#splash').classList.add('gone');document.querySelectorAll('.btn').forEach(b=>b.classList.add('ready'))},1900)}})();
-/* botones */
+
+const SHEET_ID='1q8mWsFabqvba5QccDGYsJMhxFPIq4vO9s3EPffKuGPI';
+const ALIAS={reparacion:'reparacion','diseño gabeteros':'gabeteros','diseno gabeteros':'gabeteros','diseño cajones':'cajones','diseno cajones':'cajones'};
+const DESC={reparacion:'Stock del área de reparación.',gabeteros:'Componentes para diseño de gabeteros.',cajones:'Materiales y piezas de cajones.',faltantes:'Ítems con cantidad en cero.',calculo:'BOM por equipo y chequeo de stock.'};
+let items=[], currentView=null, bom=[];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+function cell(c){if(!c)return'';if(c.f!=null&&c.f!=='')return String(c.f);return c.v==null?'':String(c.v)}
+function parseGviz(payload){
+  let cur='reparacion', out=[];
+  (payload.table.rows||[]).forEach((row,i)=>{
+    const cells=row.c||[]; const nombre=cell(cells[0]).trim(); if(!nombre)return;
+    const alias=ALIAS[norm(nombre)]; const componente=cell(cells[1]).trim(); const formato=cell(cells[2]).trim();
+    const cantidadRaw=cell(cells[3]).trim(); const ubicacion=cell(cells[4]).trim();
+    const cantidad=Number(String(cantidadRaw).replace(',','.'))||0;
+    if(alias && !componente && !cantidadRaw){cur=alias;return}
+    out.push({id:cur+'-'+i+'-'+nombre, nombre, componente, formato, cantidad, ubicacion, seccion:cur});
+  });
+  return out;
+}
+function loadSheet(){
+  return new Promise((resolve,reject)=>{
+    const cb='__efe_'+Date.now();
+    const t=setTimeout(()=>{cleanup();reject(new Error('Timeout Sheet'))},20000);
+    function cleanup(){clearTimeout(t);delete window[cb];s.remove()}
+    window[cb]=(payload)=>{cleanup(); if(!payload||payload.status!=='ok')return reject(new Error('Sheet inválido')); resolve(parseGviz(payload))};
+    const s=document.createElement('script');
+    s.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json;responseHandler:'+cb;
+    s.onerror=()=>{cleanup();reject(new Error('No se pudo cargar Sheet'))};
+    document.body.appendChild(s);
+  });
+}
+let warning='';
+async function refreshInventory(){
+  warning='';
+  try{items=await loadSheet(); $('#pwarn').classList.add('hidden')}
+  catch(err){items=[]; warning='No se pudo leer Google Sheets ('+(err.message||'error')+').'; $('#pwarn').textContent=warning; $('#pwarn').classList.remove('hidden')}
+  if(currentView) renderView();
+}
+function listFor(view){
+  if(view==='faltantes') return items.filter(i=>i.cantidad===0);
+  if(view==='calculo') return items;
+  return items.filter(i=>i.seccion===view);
+}
+function renderTable(list, q){
+  const qq=q.replace(/\s+/g,''); const filtered=!q?list:list.filter(i=>norm([i.nombre,i.componente,i.formato,i.ubicacion].join(' ')).replace(/\s+/g,'').includes(qq));
+  $('#pcount').textContent=filtered.length+' / '+list.length;
+  if(!filtered.length){ $('#pbody').innerHTML='<p class="empty">No hay resultados.</p>'; return; }
+  $('#pbody').innerHTML='<table><thead><tr><th>Nombre</th><th>Componente</th><th>Formato</th><th style="text-align:right">Cantidad</th><th>Ubicación</th></tr></thead><tbody>'+
+    filtered.map(i=>'<tr class="'+(i.cantidad===0?'zero':'')+'"><td>'+esc(i.nombre)+'</td><td>'+esc(i.componente||'—')+'</td><td>'+esc(i.formato||'—')+'</td><td class="num">'+i.cantidad+'</td><td>'+esc(i.ubicacion||'—')+'</td></tr>').join('')+
+    '</tbody></table>';
+}
+function renderBom(){
+  const equipos=Number($('#pequipos').value)||0; const byId=new Map(items.map(i=>[i.id,i]));
+  if(!bom.length){ $('#pbody').innerHTML='<p class="empty">Buscá un componente y sumalo al cálculo.</p>'; $('#pcount').textContent=bom.length+' materiales'; return; }
+  let deficits=0;
+  const rows=bom.map(line=>{
+    const item=byId.get(line.id); const stock=item?item.cantidad:0; const req=line.per*Math.max(0,equipos); const def=Math.max(0,req-stock);
+    if(def>0)deficits++;
+    return {line,item,stock,req,def};
+  });
+  $('#pcount').textContent=bom.length+' materiales'+(deficits?' · '+deficits+' faltantes':' · OK');
+  $('#pbody').innerHTML='<table><thead><tr><th>Componente</th><th style="text-align:right">Por equipo</th><th style="text-align:right">Necesario</th><th style="text-align:right">Stock</th><th style="text-align:right">Faltante</th><th></th></tr></thead><tbody>'+
+    rows.map(({line,item,stock,req,def})=>'<tr class="'+(def>0?'zero':'')+'"><td><b>'+esc(item?item.nombre:'?')+'</b></td><td class="num"><input class="qty" data-k="'+line.key+'" type="number" min="0" value="'+line.per+'"/></td><td class="num">'+req+'</td><td class="num">'+stock+'</td><td class="num">'+def+'</td><td><button class="iconx" data-x="'+line.key+'">✕</button></td></tr>').join('')+
+    '</tbody></table>';
+}
+function renderView(){
+  const view=currentView; if(!view)return;
+  const isCalc=view==='calculo';
+  $('#panel-tools').classList.toggle('hidden', isCalc);
+  $('#panel-fab').classList.toggle('hidden', !isCalc);
+  $('#pmeta').textContent=DESC[view]||'';
+  if(warning){$('#pwarn').textContent=warning;$('#pwarn').classList.remove('hidden')} else $('#pwarn').classList.add('hidden');
+  if(isCalc) renderBom(); else renderTable(listFor(view), norm($('#psearch').value));
+}
 document.querySelectorAll('.btn').forEach(b=>{
-b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');b.style.setProperty('--rx',-((e.clientY-r.top)/r.height-.5)*10+'deg')});
-b.addEventListener('pointerleave',()=>{b.style.setProperty('--rx','0deg');b.style.setProperty('--ry','0deg')});
-b.addEventListener('click',e=>{const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.appendChild(s);setTimeout(()=>s.remove(),600);
-const p=$('#panel');p.style.setProperty('--x',e.clientX+'px');p.style.setProperty('--y',e.clientY+'px');$('#ptitle').textContent=b.querySelector('.tx').textContent;setTimeout(()=>p.classList.add('open'),120);
-/* AQUÍ: reemplazá por tu navegación, ej: location.href=b.dataset.v+'.html' */})});
-$('#back').onclick=()=>$('#panel').classList.remove('open');
+  b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');b.style.setProperty('--rx',-((e.clientY-r.top)/r.height-.5)*10+'deg')});
+  b.addEventListener('pointerleave',()=>{b.style.setProperty('--rx','0deg');b.style.setProperty('--ry','0deg')});
+  b.addEventListener('click',e=>{
+    const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.appendChild(s);setTimeout(()=>s.remove(),600);
+    const p=$('#panel');p.style.setProperty('--x',e.clientX+'px');p.style.setProperty('--y',e.clientY+'px');
+    $('#ptitle').textContent=b.querySelector('.tx').textContent;
+    currentView=b.dataset.v; $('#psearch').value=''; $('#pbody').innerHTML='<p class="loading">Cargando inventario…</p>';
+    setTimeout(()=>{p.classList.add('open');document.body.classList.add('panel-open')},120);
+    renderView();
+  });
+});
+$('#back').onclick=()=>{$('#panel').classList.remove('open');document.body.classList.remove('panel-open'); currentView=null};
+$('#psearch').addEventListener('input',()=>{ if(currentView && currentView!=='calculo') renderView(); });
+$('#pequipos').addEventListener('input',()=>{ if(currentView==='calculo') renderBom(); });
+$('#pbom').addEventListener('input',e=>{
+  const q=norm(e.target.value), box=$('#psug');
+  if(q.length<1){box.classList.add('hidden');box.innerHTML='';return}
+  const qq=q.replace(/\s+/g,''); const matches=items.filter(i=>norm([i.nombre,i.componente,i.formato].join(' ')).replace(/\s+/g,'').includes(qq)).slice(0,8);
+  if(!matches.length){box.classList.add('hidden');box.innerHTML='';return}
+  box.classList.remove('hidden');
+  box.innerHTML=matches.map(i=>'<li><button type="button" data-add="'+esc(i.id)+'"><span>'+esc(i.nombre)+(i.componente?' · '+esc(i.componente):'')+'</span><em>stock '+i.cantidad+'</em></button></li>').join('');
+});
+$('#psug').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-add]'); if(!btn)return;
+  const id=btn.getAttribute('data-add'); if(bom.some(l=>l.id===id))return;
+  bom.push({key:id+'-'+Date.now(), id, per:1}); $('#pbom').value=''; $('#psug').classList.add('hidden'); renderBom();
+});
+$('#pbody').addEventListener('input',e=>{
+  const input=e.target.closest('input[data-k]'); if(!input)return;
+  const key=input.getAttribute('data-k'); const val=Number(input.value)||0;
+  bom=bom.map(l=>l.key===key?{...l,per:val}:l); renderBom();
+});
+$('#pbody').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-x]'); if(!btn)return;
+  bom=bom.filter(l=>l.key!==btn.getAttribute('data-x')); renderBom();
+});
+refreshInventory();
 </script></body></html>
