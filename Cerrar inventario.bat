@@ -1,3 +1,3 @@
 @echo off
-wscript.exe //nologo "%~dp0Cerrar inventario.vbs"
+start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0Cerrar inventario.ps1"
 exit
