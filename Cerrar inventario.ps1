@@ -26,9 +26,14 @@ try {
     }
     $profile = $statePath -replace '\.txt$', '-chrome'
     $chromeProcs = Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" -ErrorAction SilentlyContinue
-    foreach ($chromeProc in $chromeProcs) {
+    foreach ($chromeProc in @($chromeProcs)) {
       if ($chromeProc.CommandLine -and $chromeProc.CommandLine.IndexOf($profile, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
         Stop-Process -Id $chromeProc.ProcessId -Force -ErrorAction SilentlyContinue
+      }
+    }
+    foreach ($chromeProc in @(Get-Process -Name chrome -ErrorAction SilentlyContinue)) {
+      if ($chromeProc.MainWindowTitle -and $chromeProc.MainWindowTitle.IndexOf('efe · Electrónica en movimiento', [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        Stop-Process -Id $chromeProc.Id -Force -ErrorAction SilentlyContinue
       }
     }
     Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue

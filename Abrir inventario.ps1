@@ -58,6 +58,12 @@ function Find-Chrome {
     (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'),
     (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe')
   )
+  foreach ($root in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe')) {
+    try {
+      $registered = (Get-ItemProperty -LiteralPath $root -ErrorAction Stop).'(default)'
+      if ($registered) { $candidates += $registered }
+    } catch {}
+  }
   foreach ($candidate in $candidates) {
     if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
   }
@@ -67,8 +73,13 @@ function Find-Chrome {
 function Test-InventoryChrome {
   $profile = Get-ChromeProfile
   $procs = Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" -ErrorAction SilentlyContinue
-  foreach ($proc in $procs) {
+  foreach ($proc in @($procs)) {
     if ($proc.CommandLine -and $proc.CommandLine.IndexOf($profile, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+      return $true
+    }
+  }
+  foreach ($proc in @(Get-Process -Name chrome -ErrorAction SilentlyContinue)) {
+    if ($proc.MainWindowTitle -and $proc.MainWindowTitle.IndexOf('efe · Electrónica en movimiento', [StringComparison]::OrdinalIgnoreCase) -ge 0) {
       return $true
     }
   }
@@ -82,14 +93,11 @@ function Start-InventoryChrome([string]$url) {
   if (-not (Test-Path -LiteralPath $profile)) {
     New-Item -ItemType Directory -Path $profile | Out-Null
   }
-  Start-Process -FilePath $chrome -ArgumentList @(
-    "--user-data-dir=$profile",
-    '--no-first-run',
-    '--no-default-browser-check',
-    '--disable-background-mode',
-    '--new-window',
-    $url
-  ) | Out-Null
+  $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+  $startInfo.FileName = $chrome
+  $startInfo.Arguments = "--user-data-dir=`"$profile`" --no-first-run --no-default-browser-check --new-window `"$url`""
+  $startInfo.UseShellExecute = $false
+  [void][System.Diagnostics.Process]::Start($startInfo)
 }
 
 function Find-Port([int]$start) {
@@ -221,11 +229,11 @@ $ownsServer = $true
 $url = "http://127.0.0.1:$port/index.html"
 Set-Content -LiteralPath $statePath -Value @("pid=$PID", "port=$port") -Encoding ASCII
 Start-InventoryChrome $url
-$chromeDeadline = (Get-Date).AddSeconds(20)
+$chromeDeadline = (Get-Date).AddSeconds(30)
 while (-not (Test-InventoryChrome) -and (Get-Date) -lt $chromeDeadline) {
   Start-Sleep -Milliseconds 200
 }
-if (-not (Test-InventoryChrome)) { throw 'No se pudo abrir la ventana de Chrome.' }
+if (-not (Test-InventoryChrome)) { throw 'No se pudo abrir la ventana de Chrome. Revisá que Google Chrome esté instalado y se pueda abrir en esta PC.' }
   while (Test-InventoryChrome) {
     if (-not $server.Pending()) {
       Start-Sleep -Milliseconds 150
