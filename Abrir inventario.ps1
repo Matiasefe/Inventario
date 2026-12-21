@@ -247,6 +247,22 @@ if (-not (Test-InventoryChrome)) { throw 'No se pudo abrir la ventana de Chrome.
         Write-Http $stream 403 'Forbidden' 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('Pedido rechazado.'))
         continue
       }
+      if ($req.Method -eq 'POST' -and $pathOnly -eq '/__registrar-ingreso') {
+        $text = [Text.Encoding]::UTF8.GetString($req.Body)
+        $nombre = ''
+        try { $nombre = [string](($text | ConvertFrom-Json).nombre) } catch { $nombre = '' }
+        $nombre = (($nombre -replace '[\r\n\t]', ' ') -replace '\s+', ' ').Trim()
+        if ($nombre.Length -lt 2 -or $nombre.Length -gt 60) {
+          Write-Http $stream 400 'Bad Request' 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('Nombre inválido.'))
+        } else {
+          $stamp = Get-Date -Format 'dd/MM/yyyy HH:mm:ss'
+          $content = "Nombre: $nombre`r`nFecha y hora: $stamp`r`n"
+          $utf8 = New-Object System.Text.UTF8Encoding $true
+          [IO.File]::WriteAllText((Join-Path $root 'ultimo-ingreso.txt'), $content, $utf8)
+          Write-Http $stream 200 'OK' 'application/json; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('{"ok":true}'))
+        }
+        continue
+      }
       if ($req.Method -eq 'POST' -and $pathOnly -eq '/__guardar-excel') {
         $okZip = $req.Length -ge 4 -and $req.Body[0] -eq 0x50 -and $req.Body[1] -eq 0x4B
         if (-not $okZip -or $req.Length -ne $req.Body.Length) {
