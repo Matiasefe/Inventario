@@ -54,7 +54,7 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 #panel h2{font-size:clamp(26px,7vw,44px);margin:0 0 8px;color:var(--o2)}#panel p{color:#aaa;margin:0 0 26px}
 #back{background:var(--o);color:#fff;border:0;border-radius:30px;padding:12px 28px;font-size:15px;cursor:pointer;width:auto;max-width:max-content}
 .panel-inner{width:min(1100px,94vw);max-width:94vw;max-height:min(96vh,100%);overflow:auto;margin:0 auto;padding:clamp(1rem,2.5vh,1.75rem) clamp(1rem,3vw,2rem) 1.5rem;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
-.panel-inner > h2,.panel-inner > .pmeta,.panel-inner > .ptools,.panel-inner > .pfab,.panel-inner > .pwarn,.panel-inner > .pbody,.panel-inner > .calcbox{width:100%}
+.panel-inner > h2,.panel-inner > .pmeta,.panel-inner > .ptools,.panel-inner > .pfab,.panel-inner > .pwarn,.panel-inner > .pbody,.panel-inner > .calcbox,.panel-inner > .stockedit{width:100%}
 #back{width:auto!important;min-width:0;align-self:center;display:inline-flex;justify-content:center;margin-top:.35rem}
 .pmeta{color:rgba(255,255,255,.55);margin:.25rem 0 1rem;font-size:.92rem}
 .ptools{display:flex;gap:.6rem;align-items:center;margin-bottom:.75rem;flex-wrap:wrap}
@@ -78,6 +78,16 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 .pbody td.num{text-align:right;font-variant-numeric:tabular-nums}
 .pbody tr.zero{background:rgba(239,68,68,.1)}
 .pbody tr.limit{background:rgba(200,97,26,.12)}
+.pbody tbody tr{cursor:pointer}
+.pbody tr.sel{outline:1px solid var(--o);background:rgba(200,97,26,.2)}
+.stockedit{display:flex;gap:.55rem;align-items:end;flex-wrap:wrap;margin:0 0 .75rem;padding:.7rem .8rem;border:1px solid rgba(200,97,26,.4);border-radius:.8rem;background:rgba(255,255,255,.04);text-align:left}
+.stockedit b{display:block}
+.stockedit span,.stockedit p{color:rgba(255,255,255,.6);font-size:.82rem;margin:0}
+.stockedit label{display:flex;flex-direction:column;gap:.25rem;font-size:.75rem;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.06em}
+.stockedit input{width:6.5rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:.55rem;color:#fff;padding:.45rem .55rem}
+.stockedit button{background:var(--o);color:#fff;border:0;border-radius:999px;padding:.5rem .9rem;cursor:pointer}
+.stockedit button.ghost{background:transparent;border:1px solid rgba(255,255,255,.2)}
+.stockedit p{flex:1 1 100%}
 .calcbox{width:100%;margin:0 0 .7rem;padding:.7rem .9rem;border:1px solid rgba(200,97,26,.45);border-radius:.9rem;background:rgba(200,97,26,.1);text-align:left}
 .calcbox .k{font-size:1.7rem;font-weight:700;color:var(--o2);line-height:1.1}
 #panel .calcbox .sub{margin:.3rem 0 0;color:rgba(255,255,255,.72);font-size:.86rem}
@@ -115,6 +125,13 @@ opacity:0;transform:translateX(-80px) rotateY(-25deg);transition:opacity .6s,tra
 </div>
 <div id="calcbox" class="calcbox hidden"></div>
 <div id="pwarn" class="pwarn hidden"></div>
+<div id="stockedit" class="stockedit hidden">
+  <div><b id="editname"></b><span id="editmeta"></span></div>
+  <label>Cantidad <input id="editqty" type="number" min="0" step="1" /></label>
+  <button id="editsave" type="button">Guardar</button>
+  <button id="editcancel" class="ghost" type="button">Cancelar</button>
+  <p id="editmsg"></p>
+</div>
 <div id="pbody" class="pbody"><p class="loading">Cargando inventario…</p></div>
 <button id="back">‹ Volver</button>
 </div></section>
@@ -134,7 +151,7 @@ if(k<1)requestAnimationFrame(l);else{$('#splash').classList.add('done');$('#menu
 const SHEET_ID='1q8mWsFabqvba5QccDGYsJMhxFPIq4vO9s3EPffKuGPI';
 const ALIAS={reparacion:'reparacion','diseño gabeteros':'gabeteros','diseno gabeteros':'gabeteros','diseño cajones':'cajones','diseno cajones':'cajones'};
 const DESC={reparacion:'Stock del área de reparación.',gabeteros:'Componentes para diseño de gabeteros.',cajones:'Materiales y piezas de cajones.',faltantes:'Ítems con cantidad en cero.',calculo:'Hoja efeTEST: equipos completos según stock y cantidad por equipo.'};
-let items=[], bomRows=[], currentView=null, calcFilter='todos';
+let items=[], bomRows=[], currentView=null, calcFilter='todos', selectedId=null;
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 function cell(c){if(!c)return'';if(c.f!=null&&c.f!=='')return String(c.f);return c.v==null?'':String(c.v)}
@@ -146,7 +163,7 @@ function parseGviz(payload){
     const cantidadRaw=cell(cells[3]).trim(); const ubicacion=cell(cells[4]).trim();
     const cantidad=Number(String(cantidadRaw).replace(',','.'))||0;
     if(alias && !componente && !cantidadRaw){cur=alias;return}
-    out.push({id:cur+'-'+i+'-'+nombre, nombre, componente, formato, cantidad, ubicacion, seccion:cur});
+    out.push({id:cur+'-'+i+'-'+nombre, nombre, componente, formato, cantidad, ubicacion, seccion:cur, sheetRow:i+3});
   });
   return out;
 }
@@ -194,7 +211,7 @@ function renderTable(list, q){
   $('#pcount').textContent=filtered.length+' / '+list.length;
   if(!filtered.length){ $('#pbody').innerHTML='<p class="empty">No hay resultados.</p>'; return; }
   $('#pbody').innerHTML='<table><thead><tr><th>Nombre</th><th>Componente</th><th>Formato</th><th style="text-align:right">Cantidad</th><th>Ubicación</th></tr></thead><tbody>'+
-    filtered.map(i=>'<tr class="'+(i.cantidad===0?'zero':'')+'"><td>'+esc(i.nombre)+'</td><td>'+esc(i.componente||'—')+'</td><td>'+esc(i.formato||'—')+'</td><td class="num">'+i.cantidad+'</td><td>'+esc(i.ubicacion||'—')+'</td></tr>').join('')+
+    filtered.map(i=>'<tr data-id="'+esc(i.id)+'" class="'+(i.cantidad===0?'zero ':'')+(i.id===selectedId?'sel':'')+'"><td>'+esc(i.nombre)+'</td><td>'+esc(i.componente||'—')+'</td><td>'+esc(i.formato||'—')+'</td><td class="num">'+i.cantidad+'</td><td>'+esc(i.ubicacion||'—')+'</td></tr>').join('')+
     '</tbody></table>';
 }
 const keyName=s=>norm(s).replace(/siemple/g,'simple').replace(/relay/g,'rele').replace(/pota fusible/g,'porta fusible').replace(/portafusibe/g,'porta fusible').replace(/portafusible/g,'porta fusible').replace(/\btres\b/g,'3').replace(/\bdos\b/g,'2').replace(/lso/g,'ls0');
@@ -401,7 +418,36 @@ function renderView(){
   }
   if(chips){ chips.classList.toggle('hidden', !isCalc); chips.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on', b.getAttribute('data-f')===calcFilter)); }
   if(warning){$('#pwarn').textContent=warning;$('#pwarn').classList.remove('hidden')} else $('#pwarn').classList.add('hidden');
-  if(isCalc) renderCalc(); else renderTable(listFor(view), norm($('#psearch').value));
+  if(isCalc){ selectedId=null; $('#stockedit').classList.add('hidden'); renderCalc(); }
+  else { renderTable(listFor(view), norm($('#psearch').value)); syncEditor(); }
+}
+function selectedItem(){ return items.find(i=>i.id===selectedId)||null; }
+function syncEditor(){
+  const item=selectedItem();
+  const box=$('#stockedit');
+  if(!item || currentView==='calculo'){ box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  $('#editname').textContent=item.nombre;
+  $('#editmeta').textContent=[item.componente, item.formato, item.ubicacion?'ubic. '+item.ubicacion:''].filter(Boolean).join(' · ');
+  if(document.activeElement!==$('#editqty')) $('#editqty').value=String(item.cantidad);
+}
+async function saveQuantity(){
+  const item=selectedItem(); if(!item) return;
+  const cantidad=Number($('#editqty').value);
+  const msg=$('#editmsg');
+  if(!Number.isInteger(cantidad) || cantidad<0){ msg.textContent='La cantidad tiene que ser un entero mayor o igual a 0.'; return; }
+  msg.textContent='Guardando…';
+  try{
+    const res=await fetch('/api/stock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sheetRow:item.sheetRow,nombre:item.nombre,formato:item.formato,ubicacion:item.ubicacion,cantidadActual:item.cantidad,cantidad})});
+    const payload=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(payload.error||'No se pudo guardar.');
+    item.cantidad=payload.cantidad;
+    msg.textContent='Cantidad guardada en el Sheet.';
+    renderView();
+    $('#editmsg').textContent='Cantidad guardada en el Sheet.';
+  }catch(err){
+    msg.textContent=err.message||'No se pudo guardar.';
+  }
 }
 document.querySelectorAll('.btn').forEach(b=>{
   b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');b.style.setProperty('--rx',-((e.clientY-r.top)/r.height-.5)*10+'deg')});
@@ -410,12 +456,19 @@ document.querySelectorAll('.btn').forEach(b=>{
     const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.appendChild(s);setTimeout(()=>s.remove(),600);
     const p=$('#panel');p.style.setProperty('--x',e.clientX+'px');p.style.setProperty('--y',e.clientY+'px');
     $('#ptitle').textContent=b.querySelector('.tx').textContent;
-    currentView=b.dataset.v; calcFilter='todos'; $('#psearch').value=''; $('#pbody').innerHTML='<p class="loading">Cargando inventario…</p>';
+    currentView=b.dataset.v; calcFilter='todos'; selectedId=null; $('#editmsg').textContent=''; $('#psearch').value=''; $('#pbody').innerHTML='<p class="loading">Cargando inventario…</p>';
     setTimeout(()=>{p.classList.add('open');document.body.classList.add('panel-open')},120);
     renderView();
   });
 });
-$('#back').onclick=()=>{$('#panel').classList.remove('open');document.body.classList.remove('panel-open'); currentView=null};
+$('#back').onclick=()=>{$('#panel').classList.remove('open');document.body.classList.remove('panel-open'); currentView=null; selectedId=null};
+$('#pbody').addEventListener('click',e=>{
+  const row=e.target.closest('tr[data-id]'); if(!row || currentView==='calculo') return;
+  selectedId=row.getAttribute('data-id'); $('#editmsg').textContent=''; renderView(); $('#editqty').focus();
+});
+$('#editsave').onclick=()=>saveQuantity();
+$('#editcancel').onclick=()=>{ selectedId=null; $('#editmsg').textContent=''; renderView(); };
+$('#editqty').addEventListener('keydown',e=>{ if(e.key==='Enter') saveQuantity(); });
 $('#psearch').addEventListener('input',()=>{ if(currentView) renderView(); });
 $('#panel-tools').addEventListener('click',e=>{
   const chip=e.target.closest('button[data-f]'); if(!chip || currentView!=='calculo') return;
