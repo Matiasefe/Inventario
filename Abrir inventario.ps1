@@ -3,6 +3,51 @@ $root = $PSScriptRoot
 $excelName = 'Stock-efe Electroncia.xlsx'
 $maxBody = 20MB
 
+function Show-InventoryError([string]$text) {
+  Add-Type -AssemblyName System.Windows.Forms
+  [System.Windows.Forms.MessageBox]::Show($text, 'Inventario') | Out-Null
+}
+
+function Get-StatePath {
+  $sha = [System.Security.Cryptography.SHA1]::Create()
+  try {
+    $bytes = [Text.Encoding]::UTF8.GetBytes($root.ToLowerInvariant())
+    $hash = ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').Substring(0, 16)
+  } finally {
+    $sha.Dispose()
+  }
+  $dir = Join-Path $env:LOCALAPPDATA 'efe-inventario'
+  if (-not (Test-Path -LiteralPath $dir)) {
+    New-Item -ItemType Directory -Path $dir | Out-Null
+  }
+  return (Join-Path $dir "$hash.txt")
+}
+
+function Read-State([string]$path) {
+  if (-not (Test-Path -LiteralPath $path)) { return $null }
+  $pidValue = $null
+  $portValue = $null
+  foreach ($line in Get-Content -LiteralPath $path) {
+    if ($line -like 'pid=*') { $pidValue = [int]$line.Substring(4) }
+    if ($line -like 'port=*') { $portValue = [int]$line.Substring(5) }
+  }
+  if (-not $pidValue -or -not $portValue) { return $null }
+  return @{ Pid = $pidValue; Port = $portValue }
+}
+
+function Test-Inventory([int]$port) {
+  try {
+    $req = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$port/index.html")
+    $req.Timeout = 1500
+    $req.ReadWriteTimeout = 1500
+    $resp = $req.GetResponse()
+    $resp.Close()
+    return $true
+  } catch {
+    return $false
+  }
+}
+
 function Find-Port([int]$start) {
   for ($p = $start; $p -lt ($start + 40); $p++) {
     $probe = $null
@@ -107,22 +152,31 @@ function Resolve-SafePath([string]$urlPath) {
   return $full
 }
 
+$statePath = $null
+$ownsServer = $false
+try {
 if (-not (Test-Path -LiteralPath (Join-Path $root 'index.html') -PathType Leaf)) {
   throw 'No está index.html en esta carpeta.'
+}
+
+$statePath = Get-StatePath
+$existing = Read-State $statePath
+if ($existing) {
+  $proc = Get-Process -Id $existing.Pid -ErrorAction SilentlyContinue
+  if ($proc -and (Test-Inventory $existing.Port)) {
+    Start-Process ("http://127.0.0.1:$($existing.Port)/index.html")
+    return
+  }
+  Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
 }
 
 $port = Find-Port 8765
 $server = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $port)
 $server.Start()
+$ownsServer = $true
 $url = "http://127.0.0.1:$port/index.html"
+Set-Content -LiteralPath $statePath -Value @("pid=$PID", "port=$port") -Encoding ASCII
 Start-Process $url
-Write-Host "Inventario abierto en $url"
-Write-Host 'Deja esta ventana abierta mientras uses el inventario. Cerrala para terminar.'
-if (-not (Test-Path -LiteralPath (Join-Path $root $excelName) -PathType Leaf)) {
-  Write-Host "No está $excelName en esta carpeta. El HTML lo va a buscar al cargar."
-}
-
-try {
   while ($true) {
     $client = $server.AcceptTcpClient()
     try {
@@ -175,6 +229,14 @@ try {
       $client.Close()
     }
   }
+} catch {
+  Show-InventoryError $_.Exception.Message
+  exit 1
 } finally {
-  $server.Stop()
+  if ($ownsServer) {
+    if ($server) { $server.Stop() }
+    if ($statePath -and (Test-Path -LiteralPath $statePath)) {
+      Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
+    }
+  }
 }

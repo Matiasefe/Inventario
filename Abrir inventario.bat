@@ -1,4 +1,3 @@
 @echo off
-cd /d "%~dp0"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Abrir inventario.ps1"
-if errorlevel 1 pause
+wscript.exe //nologo "%~dp0Abrir inventario.vbs"
+exit
