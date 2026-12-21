@@ -1,6 +1,6 @@
 # Inventario
 
-Interfaz de consulta del stock. Lee y guarda sobre el Excel que se abre desde la página. El archivo no está en este repositorio: usá el que descargaste del Google Sheet.
+Interfaz de consulta del stock. El Excel de trabajo es `Stock-efe Electroncia.xlsx`, en la misma carpeta que `index.html`.
 
 Ese libro tiene dos hojas:
 
@@ -11,6 +11,10 @@ La opción **Cálculo de fabricación de equipos** usa `efeTEST` y calcula cuán
 
 En las vistas de stock se puede seleccionar un componente y cambiar su cantidad. El cambio se escribe en la columna Cantidad del Excel.
 
-## Uso
+## Uso en la carpeta compartida
 
-Abrí `index.html` en el navegador, tocá **Abrir Excel** y elegí el archivo descargado. En Chrome o Edge, al guardar, la app escribe el mismo archivo. `xlsx.full.min.js` tiene que estar en la misma carpeta que `index.html`.
+Cada PC puede tener la carpeta de MEGA en una ruta distinta. El HTML no busca por esa ruta: durante la pantalla de carga busca `Stock-efe Electroncia.xlsx` en la misma carpeta.
+
+En Windows, abrí **`Abrir inventario.bat`**. Ese archivo muestra el inventario en esta PC, sin depender de la ruta de MEGA, y el HTML encuentra el Excel solo. Dejá abierta la ventana negra mientras lo uses. Al guardar una cantidad, se actualiza el Excel de esa carpeta.
+
+Si se abre `index.html` directo con doble clic, Chrome no deja leer el Excel de la carpeta. En ese caso el HTML avisa en la pantalla de carga. `xlsx.full.min.js` tiene que estar junto al HTML.
