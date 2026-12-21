@@ -48,6 +48,50 @@ function Test-Inventory([int]$port) {
   }
 }
 
+function Get-ChromeProfile {
+  return ((Get-StatePath) -replace '\.txt$', '-chrome')
+}
+
+function Find-Chrome {
+  $candidates = @(
+    (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
+    (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe')
+  )
+  foreach ($candidate in $candidates) {
+    if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
+  }
+  return $null
+}
+
+function Test-InventoryChrome {
+  $profile = Get-ChromeProfile
+  $procs = Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" -ErrorAction SilentlyContinue
+  foreach ($proc in $procs) {
+    if ($proc.CommandLine -and $proc.CommandLine.IndexOf($profile, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+      return $true
+    }
+  }
+  return $false
+}
+
+function Start-InventoryChrome([string]$url) {
+  $chrome = Find-Chrome
+  if (-not $chrome) { throw 'No se encontró Google Chrome en esta PC.' }
+  $profile = Get-ChromeProfile
+  if (-not (Test-Path -LiteralPath $profile)) {
+    New-Item -ItemType Directory -Path $profile | Out-Null
+  }
+  Start-Process -FilePath $chrome -ArgumentList @(
+    "--user-data-dir=$profile",
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-background-mode',
+    '--new-window',
+    $url
+  ) | Out-Null
+}
+
 function Find-Port([int]$start) {
   for ($p = $start; $p -lt ($start + 40); $p++) {
     $probe = $null
@@ -164,7 +208,7 @@ $existing = Read-State $statePath
 if ($existing) {
   $proc = Get-Process -Id $existing.Pid -ErrorAction SilentlyContinue
   if ($proc -and (Test-Inventory $existing.Port)) {
-    Start-Process ("http://127.0.0.1:$($existing.Port)/index.html")
+    Start-InventoryChrome ("http://127.0.0.1:$($existing.Port)/index.html")
     return
   }
   Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
@@ -176,8 +220,17 @@ $server.Start()
 $ownsServer = $true
 $url = "http://127.0.0.1:$port/index.html"
 Set-Content -LiteralPath $statePath -Value @("pid=$PID", "port=$port") -Encoding ASCII
-Start-Process $url
-  while ($true) {
+Start-InventoryChrome $url
+$chromeDeadline = (Get-Date).AddSeconds(20)
+while (-not (Test-InventoryChrome) -and (Get-Date) -lt $chromeDeadline) {
+  Start-Sleep -Milliseconds 200
+}
+if (-not (Test-InventoryChrome)) { throw 'No se pudo abrir la ventana de Chrome.' }
+  while (Test-InventoryChrome) {
+    if (-not $server.Pending()) {
+      Start-Sleep -Milliseconds 150
+      continue
+    }
     $client = $server.AcceptTcpClient()
     try {
       $client.NoDelay = $true

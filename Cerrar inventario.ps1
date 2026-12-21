@@ -24,6 +24,13 @@ try {
         Stop-Process -Id $serverPid -Force
       }
     }
+    $profile = $statePath -replace '\.txt$', '-chrome'
+    $chromeProcs = Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" -ErrorAction SilentlyContinue
+    foreach ($chromeProc in $chromeProcs) {
+      if ($chromeProc.CommandLine -and $chromeProc.CommandLine.IndexOf($profile, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        Stop-Process -Id $chromeProc.ProcessId -Force -ErrorAction SilentlyContinue
+      }
+    }
     Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
   }
 } catch {
