@@ -1,8 +1,8 @@
 # Inventario
 
-Interfaz de consulta del stock. Lee y guarda sobre el archivo Excel `inventario.xlsx`.
+Interfaz de consulta del stock. Lee y guarda sobre el Excel que se abre desde la página. El archivo no está en este repositorio: usá el que descargaste del Google Sheet.
 
-El libro tiene dos hojas:
+Ese libro tiene dos hojas:
 
 - `Hoja1`: inventario, con las secciones Reparación, Diseño Gabeteros y Diseño Cajones.
 - `efeTEST`: componentes necesarios para armar un equipo.
@@ -13,8 +13,4 @@ En las vistas de stock se puede seleccionar un componente y cambiar su cantidad.
 
 ## Uso
 
-Si abrís `index.html` directamente en el navegador, usá **Abrir Excel** y elegí `inventario.xlsx`. En Chrome o Edge, al guardar, la app escribe el mismo archivo.
-
-Si la página se sirve desde una carpeta o un servidor, carga `inventario.xlsx` sola. Cuando el archivo no se abrió desde el disco, al guardar se descarga el Excel actualizado: reemplazá el archivo para conservar el cambio.
-
-`xlsx.full.min.js` tiene que estar en la misma carpeta que `index.html`.
+Abrí `index.html` en el navegador, tocá **Abrir Excel** y elegí el archivo descargado. En Chrome o Edge, al guardar, la app escribe el mismo archivo. `xlsx.full.min.js` tiene que estar en la misma carpeta que `index.html`.

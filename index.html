@@ -236,21 +236,8 @@ let warning='';
 async function refreshInventory(){
   warning='';
   if(workbook){ if(currentView) renderView(); return; }
-  if(location.protocol==='file:'){
-    items=[]; bomRows=[];
-    warning='Abrí el archivo inventario.xlsx con Abrir Excel.';
-    syncExcelBar();
-    if(currentView) renderView();
-    return;
-  }
-  try{
-    const res=await fetch('inventario.xlsx',{cache:'no-store'});
-    if(!res.ok) throw new Error('No está inventario.xlsx');
-    await readWorkbookBuffer(await res.arrayBuffer(), 'inventario.xlsx', null, true);
-  }catch(err){
-    items=[]; bomRows=[];
-    warning='No se pudo abrir el Excel ('+(err.message||'error')+'). Usá Abrir Excel.';
-  }
+  items=[]; bomRows=[];
+  warning='Abrí el Excel que descargaste del Sheet con Abrir Excel.';
   syncExcelBar();
   if(currentView) renderView();
 }
@@ -329,7 +316,7 @@ function listFor(view){
 function renderTable(list, q){
   const qq=q.replace(/\s+/g,''); const filtered=!q?list:list.filter(i=>norm([i.nombre,i.componente,i.formato,i.ubicacion].join(' ')).replace(/\s+/g,'').includes(qq));
   $('#pcount').textContent=filtered.length+' / '+list.length;
-  if(!filtered.length){ $('#pbody').innerHTML='<p class="empty">'+(items.length?'No hay resultados.':esc(warning||'Abrí el Excel del inventario.'))+'</p>'; return; }
+  if(!filtered.length){ $('#pbody').innerHTML='<p class="empty">'+(items.length?'No hay resultados.':esc(warning||'Abrí el Excel que descargaste del Sheet.'))+'</p>'; return; }
   $('#pbody').innerHTML='<table><thead><tr><th>Nombre</th><th>Componente</th><th>Formato</th><th style="text-align:right">Cantidad</th><th>Ubicación</th></tr></thead><tbody>'+
     filtered.map(i=>'<tr data-id="'+esc(i.id)+'" class="'+(i.cantidad===0?'zero ':'')+(i.id===selectedId?'sel':'')+'"><td>'+esc(i.nombre)+'</td><td>'+esc(i.componente||'—')+'</td><td>'+esc(i.formato||'—')+'</td><td class="num">'+i.cantidad+'</td><td>'+esc(i.ubicacion||'—')+'</td></tr>').join('')+
     '</tbody></table>';
