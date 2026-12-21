@@ -428,7 +428,7 @@ function syncEditor(){
   if(!item || currentView==='calculo'){ box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   $('#editname').textContent=item.nombre;
-  $('#editmeta').textContent=[item.componente, item.formato, item.ubicacion?'ubic. '+item.ubicacion:''].filter(Boolean).join(' · ');
+  $('#editmeta').textContent=[item.componente, item.formato, item.ubicacion?'ubic. '+item.ubicacion:''].filter(Boolean).join(' · ')+(location.protocol==='file:'?' · abrí la app con servidor para guardar':'');
   if(document.activeElement!==$('#editqty')) $('#editqty').value=String(item.cantidad);
 }
 async function saveQuantity(){
@@ -446,7 +446,12 @@ async function saveQuantity(){
     renderView();
     $('#editmsg').textContent='Cantidad guardada en el Sheet.';
   }catch(err){
-    msg.textContent=err.message||'No se pudo guardar.';
+    const raw=String(err&&err.message||'');
+    if(/failed to fetch|networkerror|load failed/i.test(raw)){
+      msg.textContent=location.protocol==='file:'
+        ? 'No se puede guardar abriendo el HTML como archivo. El Sheet se lee igual, pero para cambiar la cantidad hay que usar la app con servidor.'
+        : 'No se pudo conectar con el servidor para guardar la cantidad.';
+    }else msg.textContent=raw||'No se pudo guardar.';
   }
 }
 document.querySelectorAll('.btn').forEach(b=>{
