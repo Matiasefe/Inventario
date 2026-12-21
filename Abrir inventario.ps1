@@ -256,9 +256,15 @@ if (-not (Test-InventoryChrome)) { throw 'No se pudo abrir la ventana de Chrome.
           Write-Http $stream 400 'Bad Request' 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('Nombre inválido.'))
         } else {
           $stamp = Get-Date -Format 'dd/MM/yyyy HH:mm:ss'
-          $content = "Nombre: $nombre`r`nFecha y hora: $stamp`r`n"
-          $utf8 = New-Object System.Text.UTF8Encoding $true
-          [IO.File]::WriteAllText((Join-Path $root 'ultimo-ingreso.txt'), $content, $utf8)
+          $logPath = Join-Path $root 'registro-ingresos.txt'
+          $line = "$stamp | $nombre`r`n"
+          if (Test-Path -LiteralPath $logPath) {
+            $utf8 = New-Object System.Text.UTF8Encoding $false
+            [IO.File]::AppendAllText($logPath, $line, $utf8)
+          } else {
+            $utf8 = New-Object System.Text.UTF8Encoding $true
+            [IO.File]::WriteAllText($logPath, "Registro de ingresos`r`n$line", $utf8)
+          }
           Write-Http $stream 200 'OK' 'application/json; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes('{"ok":true}'))
         }
         continue
